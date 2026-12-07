@@ -5,6 +5,7 @@
 //! 2. 统一配置合规 `User-Agent: AnqWorks-API`（GitHub API 强制要求）与请求超时时间。
 
 pub mod github;
+pub mod storage;
 
 use std::time::Duration;
 

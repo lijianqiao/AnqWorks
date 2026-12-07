@@ -6,9 +6,28 @@
 //! 3. `fetch_github_user`：携带临时 token 请求 `GET https://api.github.com/user` 获取数字 `id` 与 `login`，
 //!    随后丢弃 GitHub token（不在数据库持久化）。
 
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::Deserialize;
 
 use crate::error::{AppError, AppResult};
+
+/// GitHub Release 公开 API 条目
+#[derive(Debug, Deserialize)]
+pub struct GitHubRelease {
+    pub tag_name: String,
+    pub html_url: String,
+    pub body: Option<String>,
+    pub draft: bool,
+    pub prerelease: bool,
+    pub published_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+impl GitHubRelease {
+    pub fn effective_date(&self) -> NaiveDate {
+        self.published_at.unwrap_or(self.created_at).date_naive()
+    }
+}
 
 /// GitHub OAuth 用户基本信息
 #[derive(Debug, Deserialize)]
@@ -107,4 +126,44 @@ pub async fn fetch_github_user(
     resp.json::<GitHubUser>()
         .await
         .map_err(|e| AppError::Upstream(format!("解析 GitHub 用户信息失败: {e}")))
+}
+
+/// 拉取指定仓库的公开 Releases（最多 20 条，自动过滤草稿）
+pub async fn fetch_repo_releases(
+    http: &reqwest::Client,
+    owner: &str,
+    repo: &str,
+    optional_token: Option<&str>,
+) -> AppResult<Vec<GitHubRelease>> {
+    let url = format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page=20");
+    let mut req = http
+        .get(&url)
+        .header("Accept", "application/vnd.github+json");
+    if let Some(token) = optional_token {
+        req = req.bearer_auth(token);
+    }
+
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| AppError::Upstream(format!("拉取 GitHub Releases 失败: {e}")))?;
+
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err(AppError::NotFound(format!(
+            "未在 GitHub 找到仓库 {owner}/{repo}"
+        )));
+    }
+    if !resp.status().is_success() {
+        return Err(AppError::Upstream(format!(
+            "GitHub Releases 接口返回异常状态码: {}",
+            resp.status()
+        )));
+    }
+
+    let list: Vec<GitHubRelease> = resp
+        .json()
+        .await
+        .map_err(|e| AppError::Upstream(format!("解析 GitHub Releases 响应失败: {e}")))?;
+
+    Ok(list.into_iter().filter(|r| !r.draft).collect())
 }

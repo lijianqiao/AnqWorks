@@ -5,7 +5,8 @@
 //! 2. 解析并 fail-fast 校验 `Config`（数据库连接串、GitHub OAuth、管理员白名单、JWT 密钥）；
 //! 3. 初始化 Supabase PostgreSQL 连接池（`max_connections = 5`）并自动运行 `migrations/` 建表脚本；
 //! 4. 初始化进程内只读缓存 `PublicCache` 与共享 `reqwest::Client`，装配 `AppState`；
-//! 5. 挂载 `/healthz` 与 `/api/v1/auth/*` 路由，绑定 `0.0.0.0:{PORT}` 启动服务并支持优雅停机。
+//! 5. 挂载公开只读 API、认证 API 与管理员写 API（上传路由放宽请求体上限至 6MB），
+//!    绑定 `0.0.0.0:{PORT}` 启动服务并支持优雅停机。
 
 mod auth;
 mod cache;
@@ -14,6 +15,7 @@ mod config;
 mod db;
 mod error;
 mod handlers;
+mod models;
 mod state;
 mod validation;
 
@@ -21,7 +23,8 @@ use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     Router,
-    routing::{get, post},
+    extract::DefaultBodyLimit,
+    routing::{get, post, put},
 };
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -31,6 +34,9 @@ use crate::{
     config::Config,
     state::AppState,
 };
+
+/// 单次上传请求体上限（6MB，覆盖 5MB 图片与 multipart 头部开销）
+const UPLOAD_BODY_LIMIT_BYTES: usize = 6 * 1024 * 1024;
 
 #[tokio::main]
 async fn main() {
@@ -78,8 +84,29 @@ async fn main() {
         config,
     };
 
+    let upload_route = Router::new()
+        .route(
+            "/api/v1/admin/upload",
+            post(handlers::admin_upload::upload_asset),
+        )
+        .layer(DefaultBodyLimit::max(UPLOAD_BODY_LIMIT_BYTES));
+
     let app = Router::new()
+        // 探活
         .route("/healthz", get(handlers::health::healthz))
+        // 公开只读接口（命中进程内 PublicCache）
+        .route("/api/v1/profile", get(handlers::public::get_profile))
+        .route("/api/v1/products", get(handlers::public::list_products))
+        .route(
+            "/api/v1/products/{slug}",
+            get(handlers::public::get_product_detail),
+        )
+        .route("/api/v1/posts", get(handlers::public::list_posts))
+        .route(
+            "/api/v1/posts/{slug}",
+            get(handlers::public::get_post_detail),
+        )
+        // 单人 GitHub OAuth 认证接口
         .route("/api/v1/auth/github", get(handlers::auth::github_login))
         .route(
             "/api/v1/auth/github/callback",
@@ -87,6 +114,44 @@ async fn main() {
         )
         .route("/api/v1/auth/me", get(handlers::auth::auth_me))
         .route("/api/v1/auth/logout", post(handlers::auth::logout))
+        // 后台管理写接口（受 AdminUser 鉴权，写后自动清缓存）
+        .route(
+            "/api/v1/admin/profile",
+            put(handlers::admin_profile::update_profile),
+        )
+        .route(
+            "/api/v1/admin/products",
+            get(handlers::admin_products::list_products)
+                .post(handlers::admin_products::create_product),
+        )
+        .route(
+            "/api/v1/admin/products/{id}",
+            put(handlers::admin_products::update_product)
+                .delete(handlers::admin_products::delete_product),
+        )
+        .route(
+            "/api/v1/admin/products/{id}/releases",
+            get(handlers::admin_products::list_releases)
+                .post(handlers::admin_products::create_release),
+        )
+        .route(
+            "/api/v1/admin/products/{id}/releases/{release_id}",
+            put(handlers::admin_products::update_release)
+                .delete(handlers::admin_products::delete_release),
+        )
+        .route(
+            "/api/v1/admin/products/{id}/sync-github",
+            post(handlers::admin_products::sync_github_releases),
+        )
+        .route(
+            "/api/v1/admin/posts",
+            get(handlers::admin_posts::list_posts).post(handlers::admin_posts::create_post),
+        )
+        .route(
+            "/api/v1/admin/posts/{id}",
+            put(handlers::admin_posts::update_post).delete(handlers::admin_posts::delete_post),
+        )
+        .merge(upload_route)
         .with_state(state)
         .layer(TraceLayer::new_for_http());
 
