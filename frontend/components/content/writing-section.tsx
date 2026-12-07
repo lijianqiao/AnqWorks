@@ -1,11 +1,11 @@
 /**
- * 刊物编辑风文章目录 + 暖米色随笔卡 + 16px 圆角奶油阅读弹窗（WritingSection）
+ * 刊物级三列文章目录 + 垂直时间轴随笔手记 + 16px 圆角奶油阅读弹窗（WritingSection）
  *
  * 严格对齐 frontend/DESIGN.md v2.0.0：
- * - 左侧 `#e6dfd8` 细线分割的长文目录，标题采用 400 细字重衬线体；
- * - 点击任意文章/随笔通过 `createPortal` 弹出 `16px` 圆角 `#faf9f5` 阅读弹窗（严格盖过 64px 顶栏），
- *   顶部附带「独立阅读页 ↗」链接与 `ESC` 关闭；
- * - 右侧随笔近况收纳在无阴影 `#efe9de`（surface-card）暖米色卡片中。
+ * - 左侧长文目录：左列等宽年月 `YYYY.MM` → 中列 400 细衬线标题与摘要 → 右列自动估算阅读时长与独立页直链，
+ *   悬停时左侧浮现 2px 陶土珊瑚红竖线；
+ * - 右侧随笔手记：收纳在无阴影 `#efe9de` 暖米色卡片中，配 1px 垂直时间轴线与最新条目的珊瑚红圆点；
+ * - 阅读弹窗挂载于 body（Portal + data-lenis-prevent + 底层滚动锁），严格盖过 64px 顶栏且滚动隔离。
  */
 "use client"
 
@@ -28,6 +28,16 @@ interface WritingSectionProps {
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "DRAFT"
   return iso.slice(0, 10)
+}
+
+function formatYearMonth(iso: string | null | undefined): string {
+  if (!iso) return "DRAFT"
+  return iso.slice(0, 7).replace("-", ".")
+}
+
+function estimateReadMinutes(content: string): number {
+  const clean = content.replace(/\s+/g, "")
+  return Math.max(1, Math.ceil(clean.length / 320))
 }
 
 export function WritingSection({
@@ -58,67 +68,83 @@ export function WritingSection({
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
-        {/* 左 7 列：细线分割长文索引 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+        {/* 左 7 列：三列刊物级长文目录 */}
         <div className="lg:col-span-7 border-t border-[#e6dfd8]">
           {articles.length === 0 ? (
             <p className="py-8 text-sm text-[#6c6a64]">暂无已发布长文</p>
           ) : (
             <div className="divide-y divide-[#e6dfd8]">
-              {articles.map((post) => (
-                <article
-                  key={post.id}
-                  className="group py-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-6"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpenPost(post)}
-                    className="text-left flex-1 min-w-0 space-y-2 transition-[padding] duration-200 hover:pl-1.5"
+              {articles.map((post) => {
+                const mins = estimateReadMinutes(post.content_md)
+                return (
+                  <article
+                    key={post.id}
+                    className="group relative py-6 pl-0 hover:pl-3.5 transition-[padding] duration-200 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5"
                   >
-                    <div className="flex items-center gap-2.5 flex-wrap tabular-mono text-xs text-[#6c6a64]">
-                      {post.is_pinned && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#efe9de] text-[#141413] text-[11px]">
-                          PINNED
-                        </span>
-                      )}
-                      {post.tags.map((tag) => (
-                        <span key={tag}>#{tag}</span>
-                      ))}
-                    </div>
+                    {/* 悬停浮现 2px 珊瑚红竖线 */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-6 bottom-6 w-[2px] rounded-full bg-[#cc785c] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                    />
 
-                    <h3 className="font-serif text-[24px] font-normal leading-[1.25] tracking-[-0.2px] text-[#141413] group-hover:text-[#cc785c] transition-colors">
-                      {post.title}
-                    </h3>
-
-                    {post.summary && (
-                      <p className="text-[14px] leading-[1.6] text-[#6c6a64] line-clamp-2">
-                        {post.summary}
-                      </p>
-                    )}
-                  </button>
-
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-0.5">
-                    <time className="tabular-mono text-xs text-[#6c6a64]">
-                      {formatDate(post.published_at || post.created_at)}
+                    {/* 左列：等宽年月 */}
+                    <time className="tabular-mono text-xs text-[#8e8b82] sm:w-16 shrink-0 sm:pt-1.5">
+                      {formatYearMonth(post.published_at || post.created_at)}
                     </time>
-                    <Link
-                      href={`/posts/${post.slug}`}
-                      className="editorial-link tabular-mono text-xs"
+
+                    {/* 中列：400 细衬线标题 + 摘要 + 标签 */}
+                    <button
+                      type="button"
+                      onClick={() => onOpenPost(post)}
+                      className="text-left flex-1 min-w-0 space-y-2"
                     >
-                      独立页 ↗
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                      <h3 className="font-serif text-[23px] sm:text-[24px] font-normal leading-[1.28] tracking-[-0.2px] text-[#141413] group-hover:text-[#cc785c] transition-colors">
+                        {post.title}
+                      </h3>
+
+                      {post.summary && (
+                        <p className="text-[14px] leading-[1.6] text-[#6c6a64] line-clamp-2">
+                          {post.summary}
+                        </p>
+                      )}
+
+                      <div className="flex items-center gap-2 flex-wrap tabular-mono text-[11px] text-[#8e8b82] pt-0.5">
+                        {post.is_pinned && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#efe9de] text-[#141413]">
+                            置顶
+                          </span>
+                        )}
+                        {post.tags.map((tag) => (
+                          <span key={tag}>#{tag}</span>
+                        ))}
+                      </div>
+                    </button>
+
+                    {/* 右列：估算阅读时长 + 独立阅读页直链 */}
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 sm:pt-1">
+                      <span className="tabular-mono text-[11px] text-[#8e8b82]">
+                        {mins} min
+                      </span>
+                      <Link
+                        href={`/posts/${post.slug}`}
+                        className="editorial-link tabular-mono text-xs"
+                      >
+                        阅读 ↗
+                      </Link>
+                    </div>
+                  </article>
+                )
+              })}
             </div>
           )}
         </div>
 
-        {/* 右 5 列：无阴影暖米色随笔卡片 */}
-        <aside className="lg:col-span-5 h-fit rounded-[12px] bg-[#efe9de] p-7 space-y-5">
-          <div className="flex items-center justify-between">
+        {/* 右 5 列：垂直时间轴随笔手记卡 */}
+        <aside className="lg:col-span-5 h-fit rounded-[12px] bg-[#efe9de] p-7 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-[#e6dfd8]">
             <span className="caption-upper text-[#141413]">
-              NOTES · 随笔近况
+              LOGBOOK · 随笔手记
             </span>
             <span className="tabular-mono text-[11px] text-[#6c6a64]">
               {notes.length} 条
@@ -128,12 +154,15 @@ export function WritingSection({
           {notes.length === 0 ? (
             <p className="text-sm text-[#6c6a64]">暂无随笔</p>
           ) : (
-            <div className="divide-y divide-[#e6dfd8]">
-              {notes.map((note) => (
-                <div
-                  key={note.id}
-                  className="py-4 first:pt-0 last:pb-0 space-y-1.5"
-                >
+            <div className="relative pl-5 space-y-6 before:content-[''] before:absolute before:left-[3px] before:top-2 before:bottom-2 before:w-px before:bg-[#d6cdc4]">
+              {notes.map((note, idx) => (
+                <div key={note.id} className="relative space-y-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-5 top-1.5 h-[7px] w-[7px] rounded-full ring-4 ring-[#efe9de] ${
+                      idx === 0 ? "bg-[#cc785c]" : "bg-[#8e8b82]"
+                    }`}
+                  />
                   <div className="flex items-center justify-between gap-2">
                     <time className="tabular-mono text-[11px] text-[#6c6a64]">
                       {formatDate(note.published_at || note.created_at)}
@@ -149,7 +178,7 @@ export function WritingSection({
                   <h4 className="text-[15px] font-medium text-[#141413]">
                     {note.title}
                   </h4>
-                  <p className="text-[14px] leading-[1.6] text-[#3d3d3a]">
+                  <p className="text-[13.5px] leading-[1.6] text-[#3d3d3a]">
                     {note.summary || note.content_md}
                   </p>
                 </div>
@@ -206,6 +235,9 @@ export function WritingSection({
                         {formatDate(
                           activePost.published_at || activePost.created_at
                         )}
+                      </span>
+                      <span>
+                        · {estimateReadMinutes(activePost.content_md)} min
                       </span>
                     </div>
 

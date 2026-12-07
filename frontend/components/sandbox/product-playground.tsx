@@ -11,9 +11,9 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import type { Product } from "@/lib/types"
-import { SPRING_PRECISION } from "@/lib/motion-tokens"
+import { EXPO_OUT, SPRING_PRECISION } from "@/lib/motion-tokens"
 
 interface InteractiveCommand {
   id: string
@@ -361,6 +361,7 @@ export function ProductPlayground({
     {}
   )
   const [approvalPending, setApprovalPending] = useState(false)
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
   const activeProduct =
     products.find((p) => p.slug === activeSlug) ?? products[0]
@@ -391,6 +392,23 @@ export function ProductPlayground({
   const currentFeedback =
     feedbackBySlug[activeProduct.slug] ?? config.initialFeedback
   const isReleaseLink = activeProduct.download_url.includes("/releases")
+  const quickCommand = activeProduct.github_repo
+    ? isReleaseLink
+      ? `gh release download --repo ${activeProduct.github_repo}`
+      : `git clone https://github.com/${activeProduct.github_repo}.git`
+    : `open ${activeProduct.download_url}`
+
+  async function handleCopyQuickCommand() {
+    try {
+      await navigator.clipboard.writeText(quickCommand)
+      setCopiedSlug(activeProduct.slug)
+      window.setTimeout(() => {
+        setCopiedSlug((prev) => (prev === activeProduct.slug ? null : prev))
+      }, 2000)
+    } catch {
+      // 忽略剪贴板权限拒绝
+    }
+  }
 
   const rustMb = (17.0 * toolCount).toFixed(1)
   const electronMb = Math.round(215 * toolCount)
@@ -481,7 +499,19 @@ export function ProductPlayground({
             </span>
           </div>
 
-          <div className="p-5 flex-1 flex flex-col gap-3.5">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeProduct.slug}
+              initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={
+                reducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.18, ease: EXPO_OUT }
+              }
+              className="p-5 flex-1 flex flex-col gap-3.5"
+            >
             {/* 运行模式状态条 */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-[8px] bg-[#faf9f5] border border-[#ebe6df] text-xs">
               <span className="tabular-mono caption-upper text-[#6c6a64]">
@@ -616,7 +646,8 @@ export function ProductPlayground({
                 )}
               </div>
             </div>
-          </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* 右 5 列：与左侧严格等高对齐的工程洞察窗 + 项目概览直链卡 */}
@@ -700,11 +731,11 @@ export function ProductPlayground({
             </div>
           </div>
 
-          {/* 右下窗：当前选中真实项目概览与直链（flex-1 吸收高度差，保证左右严格平底） */}
+          {/* 右下窗：一键复制快启命令 + 元数据直链（不再重复 Band 2 简介） */}
           <div className="product-ui-window overflow-hidden flex-1 flex flex-col">
             <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-2 shrink-0">
               <span className="tabular-mono text-xs text-[#141413] truncate">
-                {activeProduct.github_repo || activeProduct.name}
+                Quick Start · {activeProduct.github_repo || activeProduct.name}
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-mono text-[11px] text-[#24b47e] shrink-0">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#24b47e]" />
@@ -713,9 +744,23 @@ export function ProductPlayground({
             </div>
 
             <div className="p-5 flex-1 flex flex-col justify-between gap-4 text-xs">
-              <p className="text-[13px] leading-[1.6] text-[#3d3d3a]">
-                {activeProduct.summary}
-              </p>
+              {/* 一键复制快启命令盒 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] tabular-mono text-[#6c6a64]">
+                  <span>{isReleaseLink ? "CLI DOWNLOAD" : "CLONE REPO"}</span>
+                  <button
+                    type="button"
+                    onClick={handleCopyQuickCommand}
+                    className="editorial-link text-[11px]"
+                  >
+                    {copiedSlug === activeProduct.slug ? "已复制 ✓" : "复制命令"}
+                  </button>
+                </div>
+                <div className="px-3 py-2.5 rounded-[8px] bg-[#181715] text-[#faf9f5] tabular-mono text-[11.5px] overflow-x-auto whitespace-nowrap border border-[#2e2c28]">
+                  <span className="text-[#cc785c] mr-1.5">$</span>
+                  <span>{quickCommand}</span>
+                </div>
+              </div>
 
               <div className="space-y-3">
                 <div className="pt-3 border-t border-[#ebe6df] space-y-2 tabular-mono text-[#6c6a64]">
