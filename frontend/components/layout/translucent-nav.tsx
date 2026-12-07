@@ -3,13 +3,16 @@
  *
  * 规范：
  * - 固定 64px 高度，`rgba(250, 249, 245, 0.88)` + `blur(12px)` + `#ebe6df` 底边细线；
- * - 底部叠加 1.5px 陶土珊瑚红（`#cc785c`）GPU 合成层滚动进度细线（顶栏静止在页顶时不可见）；
- * - 左：AnqWorks 几何 Logo；中：简洁导航；右：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 珊瑚红主按钮。
+ * - 中间导航收敛为整齐对称的 3 项两字中文（`作品 · 演示 · 写作`），配滚动跟随的暖米色胶囊底托（`#efe9de` + 珊瑚红微圆点），
+ *   私密「后台」入口统一收回页脚与 `⌘K`；
+ * - 右侧：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 珊瑚红主按钮；底部叠 1.5px 珊瑚红阅读进度细线。
  */
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react"
+import { SPRING_PRECISION } from "@/lib/motion-tokens"
 import { BrandLogo } from "./brand-logo"
 
 interface TranslucentNavProps {
@@ -19,6 +22,14 @@ interface TranslucentNavProps {
   githubUrl?: string
 }
 
+const NAV_ITEMS = [
+  { id: "products", label: "作品", href: "/#products" },
+  { id: "windows", label: "演示", href: "/#windows" },
+  { id: "writing", label: "写作", href: "/#writing" },
+] as const
+
+type SectionId = (typeof NAV_ITEMS)[number]["id"]
+
 export function TranslucentNav({
   onOpenPalette,
   primaryCtaHref = "/#products",
@@ -27,12 +38,44 @@ export function TranslucentNav({
 }: TranslucentNavProps) {
   const isExternal = primaryCtaHref.startsWith("http")
   const reducedMotion = useReducedMotion()
+  const [activeSection, setActiveSection] = useState<SectionId | null>(null)
+  const [hoveredSection, setHoveredSection] = useState<SectionId | null>(null)
+
   const { scrollYProgress } = useScroll()
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 260,
     damping: 32,
     restDelta: 0.001,
   })
+
+  // 滚动跟随高亮当前所在区块（在首屏顶部时保持无高亮留白）
+  useEffect(() => {
+    function updateActiveSection() {
+      if (window.scrollY < 260) {
+        setActiveSection(null)
+        return
+      }
+      const probeY = window.scrollY + 220
+      let current: SectionId | null = null
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id)
+        if (el && el.offsetTop <= probeY) {
+          current = item.id
+        }
+      }
+      setActiveSection(current)
+    }
+
+    updateActiveSection()
+    window.addEventListener("scroll", updateActiveSection, { passive: true })
+    window.addEventListener("resize", updateActiveSection)
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection)
+      window.removeEventListener("resize", updateActiveSection)
+    }
+  }, [])
+
+  const highlightedId = hoveredSection ?? activeSection
 
   return (
     <header className="nav-chrome sticky top-0 z-40 h-16">
@@ -47,26 +90,42 @@ export function TranslucentNav({
 
         <nav
           aria-label="主导航"
-          className="hidden md:flex items-center gap-7 text-[14px] text-[#3d3d3a]"
+          onPointerLeave={() => setHoveredSection(null)}
+          className="hidden md:inline-flex items-center gap-1 rounded-full border border-[#ebe6df] bg-[#faf9f5]/75 p-1"
         >
-          <Link href="/#products" className="hover:text-[#141413] transition-colors">
-            作品
-          </Link>
-          <Link href="/#windows" className="hover:text-[#141413] transition-colors">
-            软件界面
-          </Link>
-          <Link
-            href="/#architecture"
-            className="hover:text-[#141413] transition-colors"
-          >
-            工程架构
-          </Link>
-          <Link href="/#writing" className="hover:text-[#141413] transition-colors">
-            文章与随笔
-          </Link>
-          <Link href="/admin" className="hover:text-[#141413] transition-colors">
-            后台
-          </Link>
+          {NAV_ITEMS.map((item) => {
+            const isHighlighted = highlightedId === item.id
+            const isCurrent = activeSection === item.id
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onPointerEnter={() => setHoveredSection(item.id)}
+                className={`relative px-4 py-1.5 rounded-full text-[13.5px] font-medium transition-colors ${
+                  isHighlighted || isCurrent
+                    ? "text-[#141413]"
+                    : "text-[#6c6a64] hover:text-[#141413]"
+                }`}
+              >
+                {isHighlighted && (
+                  <motion.span
+                    layoutId={reducedMotion ? undefined : "nav-active-pill"}
+                    transition={SPRING_PRECISION}
+                    className="absolute inset-0 rounded-full bg-[#efe9de]"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {isCurrent && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#cc785c]"
+                    />
+                  )}
+                  <span>{item.label}</span>
+                </span>
+              </Link>
+            )
+          })}
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
