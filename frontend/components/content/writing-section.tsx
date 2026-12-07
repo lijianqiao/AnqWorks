@@ -44,8 +44,16 @@ export function WritingSection({
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClosePost()
     }
+    const prevHtmlOverflow = document.documentElement.style.overflow
+    const prevBodyOverflow = document.body.style.overflow
+    document.documentElement.style.overflow = "hidden"
+    document.body.style.overflow = "hidden"
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow
+      document.body.style.overflow = prevBodyOverflow
+      window.removeEventListener("keydown", onKeyDown)
+    }
   }, [activePost, onClosePost])
 
   return (
@@ -157,17 +165,19 @@ export function WritingSection({
           <AnimatePresence>
             {activePost && (
               <motion.div
+                data-lenis-prevent
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: reducedMotion ? 0.12 : 0.18 }}
                 onClick={onClosePost}
-                className="fixed inset-0 z-[65] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[8vh] pb-8 px-4 overflow-y-auto"
+                className="fixed inset-0 z-[65] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[8vh] pb-8 px-4 overscroll-contain"
                 role="dialog"
                 aria-modal="true"
                 aria-label={activePost.title}
               >
                 <motion.article
+                  data-lenis-prevent
                   initial={
                     reducedMotion
                       ? { opacity: 0 }
@@ -185,7 +195,7 @@ export function WritingSection({
                       : { duration: 0.28, ease: EXPO_OUT }
                   }
                   onClick={(e) => e.stopPropagation()}
-                  className="w-full max-w-[680px] max-h-[82vh] overflow-y-auto rounded-[16px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413] shadow-[0_20px_48px_rgba(20,20,19,0.12)]"
+                  className="w-full max-w-[680px] max-h-[82vh] overflow-y-auto overscroll-contain anq-scroll rounded-[16px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413] shadow-[0_20px_48px_rgba(20,20,19,0.12)]"
                 >
                   <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-7 py-4 border-b border-[#e6dfd8] bg-[#faf9f5]/95 backdrop-blur-sm">
                     <div className="flex items-center gap-2.5 tabular-mono text-xs text-[#6c6a64]">

@@ -141,7 +141,7 @@ export function CommandPalette({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return entries.slice(0, 10)
+    if (!q) return entries
     return entries.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
@@ -153,6 +153,14 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return
     inputRef.current?.focus()
+    const prevHtmlOverflow = document.documentElement.style.overflow
+    const prevBodyOverflow = document.body.style.overflow
+    document.documentElement.style.overflow = "hidden"
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow
+      document.body.style.overflow = prevBodyOverflow
+    }
   }, [open])
 
   const safeActiveIndex =
@@ -188,7 +196,8 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[12vh] px-4"
+      data-lenis-prevent
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[12vh] px-4 overscroll-contain"
       onClick={onClose}
       onKeyDown={handleKeyDown}
       role="dialog"
@@ -196,6 +205,7 @@ export function CommandPalette({
       aria-label="全局快捷指令面板"
     >
       <div
+        data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[560px] overflow-hidden rounded-[16px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413] shadow-[0_20px_48px_rgba(20,20,19,0.12)]"
       >
@@ -222,7 +232,10 @@ export function CommandPalette({
           </button>
         </div>
 
-        <div className="max-h-[340px] overflow-y-auto p-2">
+        <div
+          data-lenis-prevent
+          className="max-h-[340px] overflow-y-auto overscroll-contain anq-scroll p-2"
+        >
           {filtered.length === 0 ? (
             <div className="py-10 text-center text-xs text-[#6c6a64]">
               无匹配项

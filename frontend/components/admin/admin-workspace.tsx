@@ -814,7 +814,7 @@ export function AdminWorkspace() {
       {/* 右栏：独立垂直滚动的纯白无干扰编辑区 */}
       <section className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto anq-scroll bg-white p-6 sm:p-10">
         {tab === "products" && (
-          <div className="max-w-3xl space-y-6">
+          <div className="w-full space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e6dfd8]">
               <h2 className="font-serif text-2xl font-normal text-[#141413]">
                 {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
@@ -1155,7 +1155,7 @@ export function AdminWorkspace() {
         )}
 
         {tab === "posts" && (
-          <div className="max-w-3xl space-y-5">
+          <div className="w-full space-y-5">
             <div className="flex items-center justify-between pb-4 border-b border-[#e6dfd8]">
               <h2 className="text-lg font-bold">
                 {selectedPostId ? "编辑内容" : "新建文章 / 随笔"}
@@ -1320,7 +1320,7 @@ export function AdminWorkspace() {
         )}
 
         {tab === "profile" && (
-          <div className="max-w-3xl space-y-5">
+          <div className="w-full space-y-5">
             <h2 className="text-lg font-bold pb-4 border-b border-[#e6dfd8]">
               编辑站点个人资料
             </h2>
