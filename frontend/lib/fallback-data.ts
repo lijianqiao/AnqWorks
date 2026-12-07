@@ -6,11 +6,12 @@ import type { Post, Product, ProductDetail, SiteProfile } from "./types"
 export const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
   display_name: "lijianqiao",
-  headline: "专注 Rust 原生桌面工具与 Python 网络自动化工程。",
+  headline:
+    "主攻 Rust 原生桌面工具与 Python 网络自动化工程。在这里安放我写过的开源作品、技术折腾与随手记下的生活片段。",
   bio_md:
-    "独立开发者，主攻 Rust 原生桌面效率工具、Python FastAPI / Django 全栈与企业级网络自动化。偏爱克制、轻快、开箱即用的软件体验。",
+    "独立开发者，一个不成功，但单纯有趣的人。主攻 Rust 原生桌面效率工具、Python FastAPI / Django 全栈与企业级网络自动化。",
   avatar_url: "",
-  status_text: "ZephBar v0.2.4 · 独立开发工作室",
+  status_text: "lijianqiao · 独立开发者",
   social_links: [
     { label: "GitHub", url: "https://github.com/lijianqiao" },
   ],

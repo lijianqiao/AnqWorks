@@ -80,6 +80,7 @@ export function AdminWorkspace() {
   const [auth, setAuth] = useState<AuthMe | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<AdminTab>("products")
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -444,24 +445,56 @@ export function AdminWorkspace() {
     postFilter === "all" ? posts : posts.filter((p) => p.kind === postFilter)
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#faf9f5] text-[#141413]">
-      {/* 左栏：暖炭黑极简侧栏 */}
-      <aside className="lg:col-span-2 bg-[#181715] text-[#faf9f5] p-6 flex flex-col justify-between gap-8 border-r border-[#2e2c28]">
-        <div className="space-y-8">
-          <div className="flex items-center justify-between">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#faf9f5] text-[#141413]">
+      {/* 左栏：暖炭黑固定高度极简侧栏（支持桌面端展开 / 收缩，永不跟随编辑区滚动拉伸） */}
+      <aside
+        className={`bg-[#181715] text-[#faf9f5] flex flex-col justify-between gap-6 border-b lg:border-b-0 lg:border-r border-[#2e2c28] lg:h-full lg:shrink-0 transition-[width] duration-200 ${
+          sidebarCollapsed ? "p-3.5 lg:w-[68px]" : "p-5 lg:w-[228px]"
+        }`}
+      >
+        <div className="space-y-6">
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? "flex-col gap-3" : "justify-between gap-2"
+            }`}
+          >
             <Link
               href="/"
+              title="AnqWorks 首页"
               className="inline-flex items-center gap-2.5 font-medium text-sm tracking-tight"
             >
               <BrandLogo size={24} variant="light" />
-              <span>AnqWorks</span>
+              {!sidebarCollapsed && <span>AnqWorks</span>}
             </Link>
-            <span className="px-2 py-0.5 rounded-full bg-[#252320] text-[#faf9f5] border border-[#2e2c28] tabular-mono text-[10px]">
-              ADMIN
-            </span>
+
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+              title={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+              className="hidden lg:grid h-7 w-7 place-items-center rounded-[6px] border border-[#2e2c28] bg-[#252320] text-[#a09d96] hover:text-[#faf9f5] hover:border-[#cc785c] transition-colors shrink-0"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {sidebarCollapsed ? (
+                  <path d="M6 3.5L10.5 8L6 12.5" />
+                ) : (
+                  <path d="M10 3.5L5.5 8L10 12.5" />
+                )}
+              </svg>
+            </button>
           </div>
 
-          <nav className="space-y-1 text-sm">
+          <nav className="space-y-1.5 text-sm">
             {(
               [
                 ["products", "作品与版本", products.length],
@@ -471,172 +504,192 @@ export function AdminWorkspace() {
             ).map(([key, label, count]) => (
               <button
                 key={key}
+                type="button"
                 onClick={() => setTab(key)}
-                className={`w-full px-3 py-2 rounded-[8px] text-left flex items-center justify-between text-sm transition-colors ${
+                title={sidebarCollapsed ? `${label} (${count})` : undefined}
+                className={`w-full rounded-[8px] text-left flex items-center text-sm transition-colors ${
+                  sidebarCollapsed
+                    ? "justify-center p-2.5"
+                    : "justify-between px-3 py-2"
+                } ${
                   tab === key
                     ? "bg-[#252320] text-[#faf9f5] font-medium border border-[#2e2c28]"
-                    : "text-[#a09d96] hover:bg-[#252320]/60 hover:text-[#faf9f5]"
+                    : "text-[#a09d96] hover:bg-[#252320]/60 hover:text-[#faf9f5] border border-transparent"
                 }`}
               >
-                <span className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-2.5 min-w-0">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      tab === key ? "bg-[#cc785c]" : "bg-transparent"
+                    className={`shrink-0 ${
+                      tab === key ? "text-[#cc785c]" : "text-[#8e8b82]"
                     }`}
-                  />
-                  <span>{label}</span>
+                  >
+                    {key === "products" && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                        <path d="m3.3 7 8.7 5 8.7-5" />
+                        <path d="M12 22V12" />
+                      </svg>
+                    )}
+                    {key === "posts" && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="8" y1="13" x2="16" y2="13" />
+                        <line x1="8" y1="17" x2="13" y2="17" />
+                      </svg>
+                    )}
+                    {key === "profile" && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M20 21a8 8 0 0 0-16 0" />
+                      </svg>
+                    )}
+                  </span>
+                  {!sidebarCollapsed && <span className="truncate">{label}</span>}
                 </span>
-                <span className="tabular-mono text-xs opacity-75">{count}</span>
+                {!sidebarCollapsed && (
+                  <span className="tabular-mono text-xs opacity-75">{count}</span>
+                )}
               </button>
             ))}
           </nav>
         </div>
 
         <div className="space-y-3 pt-4 border-t border-[#2e2c28] text-xs">
-          <div className="flex items-center gap-2 tabular-mono text-[#faf9f5]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#24b47e]" />
-            <span>@{auth.login}</span>
-          </div>
-          <div className="flex items-center justify-between text-[#a09d96]">
-            <Link href="/" className="hover:text-[#faf9f5]">
-              前台 ↗
-            </Link>
-            <button onClick={handleLogout} className="hover:text-[#cc785c]">
-              退出
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* 中栏：暖米色内容列表 + 快捷发随笔 */}
-      <section className="lg:col-span-4 bg-[#f5f0e8] border-r border-[#e6dfd8] p-6 flex flex-col justify-between gap-6">
-        <div className="space-y-5">
-          {tab === "products" && (
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-3">
+              <span
+                title={`已登录 @${auth.login}`}
+                className="w-2 h-2 rounded-full bg-[#24b47e]"
+              />
+              <Link
+                href="/"
+                title="返回前台"
+                className="text-[#a09d96] hover:text-[#faf9f5]"
+              >
+                ↗
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="退出登录"
+                className="text-[#a09d96] hover:text-[#cc785c] text-[11px]"
+              >
+                退
+              </button>
+            </div>
+          ) : (
             <>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="font-serif text-2xl font-normal text-[#141413]">
-                    作品与版本
-                  </h1>
-                  <p className="tabular-mono text-[11px] text-[#6c6a64]">
-                    {products.length} ITEMS
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setSelectedProductId(null)
-                    setProductForm(EMPTY_PRODUCT_FORM)
-                    setReleases([])
-                  }}
-                  className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
-                >
-                  + 新建作品
-                </button>
+              <div className="flex items-center gap-2 tabular-mono text-[#faf9f5]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#24b47e]" />
+                <span className="truncate">@{auth.login}</span>
               </div>
-              <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
-                {products.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => selectProduct(p)}
-                    className={`w-full text-left py-3.5 px-3 flex items-center justify-between gap-3 transition-colors ${
-                      selectedProductId === p.id
-                        ? "bg-[#e8e0d2] rounded-[8px]"
-                        : "hover:bg-[#efe9de]"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm truncate">
-                          {p.name}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full tabular-mono text-[10px] font-medium ${
-                            p.status === "published"
-                              ? "bg-[#faf9f5] text-[#141413] border border-[#e6dfd8]"
-                              : p.status === "beta"
-                                ? "bg-[#cc785c] text-white"
-                                : "bg-[#efe9de] text-[#6c6a64]"
-                          }`}
-                        >
-                          {p.latest_version || p.status.toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
-                        /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
-                        {p.release_count} 版本
-                      </div>
-                    </div>
-                    <span className="tabular-mono text-xs text-[#6c6a64]">
-                      →
-                    </span>
-                  </button>
-                ))}
+              <div className="flex items-center justify-between text-[#a09d96]">
+                <Link href="/" className="hover:text-[#faf9f5]">
+                  前台 ↗
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="hover:text-[#cc785c]"
+                >
+                  退出
+                </button>
               </div>
             </>
           )}
+        </div>
+      </aside>
+
+      {/* 中栏：暖米色独立滚动目录 + 底部常驻快捷发随笔 */}
+      <section className="lg:w-[320px] xl:w-[356px] lg:shrink-0 lg:h-full bg-[#f5f0e8] border-b lg:border-b-0 lg:border-r border-[#e6dfd8] flex flex-col lg:overflow-hidden">
+        {/* 顶部标题栏（固定不滚） */}
+        <div className="p-6 pb-4 shrink-0">
+          {tab === "products" && (
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                  作品与版本
+                </h1>
+                <p className="tabular-mono text-[11px] text-[#6c6a64]">
+                  {products.length} ITEMS
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProductId(null)
+                  setProductForm(EMPTY_PRODUCT_FORM)
+                  setReleases([])
+                }}
+                className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
+              >
+                + 新建作品
+              </button>
+            </div>
+          )}
 
           {tab === "posts" && (
-            <>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="font-serif text-2xl font-normal text-[#141413]">
-                    文章与随笔
-                  </h1>
-                  <div className="flex gap-2 pt-1.5 text-xs">
-                    {(["all", "article", "note"] as const).map((f) => (
-                      <button
-                        key={f}
-                        onClick={() => setPostFilter(f)}
-                        className={`px-2.5 py-0.5 rounded-full tabular-mono ${
-                          postFilter === f
-                            ? "bg-[#181715] text-[#faf9f5]"
-                            : "text-[#6c6a64] hover:text-[#141413]"
-                        }`}
-                      >
-                        {f === "all" ? "全部" : f === "article" ? "长文" : "随笔"}
-                      </button>
-                    ))}
-                  </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                  文章与随笔
+                </h1>
+                <div className="flex gap-2 pt-1.5 text-xs">
+                  {(["all", "article", "note"] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setPostFilter(f)}
+                      className={`px-2.5 py-0.5 rounded-full tabular-mono ${
+                        postFilter === f
+                          ? "bg-[#181715] text-[#faf9f5]"
+                          : "text-[#6c6a64] hover:text-[#141413]"
+                      }`}
+                    >
+                      {f === "all" ? "全部" : f === "article" ? "长文" : "随笔"}
+                    </button>
+                  ))}
                 </div>
-                <button
-                  onClick={() => {
-                    setSelectedPostId(null)
-                    setPostForm(EMPTY_POST_FORM)
-                  }}
-                  className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
-                >
-                  + 新建
-                </button>
               </div>
-              <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8] max-h-[420px] overflow-y-auto">
-                {filteredPosts.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => selectPost(p)}
-                    className={`w-full text-left py-3.5 px-3 space-y-1 transition-colors ${
-                      selectedPostId === p.id
-                        ? "bg-[#e8e0d2] rounded-[8px]"
-                        : "hover:bg-[#efe9de]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-sm truncate">
-                        {p.title}
-                      </span>
-                      <span className="tabular-mono text-[10px] text-[#6c6a64] shrink-0">
-                        {p.kind === "article" ? "长文" : "随笔"}
-                      </span>
-                    </div>
-                    <div className="tabular-mono text-[11px] text-[#6c6a64] flex gap-2">
-                      <span>{p.is_published ? "已发布" : "草稿"}</span>
-                      {p.is_pinned && (
-                        <span className="text-[#cc785c] font-medium">置顶</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPostId(null)
+                  setPostForm(EMPTY_POST_FORM)
+                }}
+                className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
+              >
+                + 新建
+              </button>
+            </div>
           )}
 
           {tab === "profile" && (
@@ -651,8 +704,84 @@ export function AdminWorkspace() {
           )}
         </div>
 
-        {/* 底部常驻：随手发一条随笔 */}
-        <div className="pt-4 border-t border-[#e6dfd8] space-y-2.5">
+        {/* 目录列表区（独立垂直滚动，与左侧栏及右编辑区互不影响） */}
+        <div className="flex-1 min-h-0 overflow-y-auto anq-scroll px-6">
+          {tab === "products" && (
+            <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
+              {products.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectProduct(p)}
+                  className={`w-full text-left py-3.5 px-3 flex items-center justify-between gap-3 transition-colors ${
+                    selectedProductId === p.id
+                      ? "bg-[#e8e0d2] rounded-[8px]"
+                      : "hover:bg-[#efe9de]"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm truncate">
+                        {p.name}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full tabular-mono text-[10px] font-medium shrink-0 ${
+                          p.status === "published"
+                            ? "bg-[#faf9f5] text-[#141413] border border-[#e6dfd8]"
+                            : p.status === "beta"
+                              ? "bg-[#cc785c] text-white"
+                              : "bg-[#efe9de] text-[#6c6a64]"
+                        }`}
+                      >
+                        {p.latest_version || p.status.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
+                      /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
+                      {p.release_count} 版本
+                    </div>
+                  </div>
+                  <span className="tabular-mono text-xs text-[#6c6a64]">→</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === "posts" && (
+            <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
+              {filteredPosts.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectPost(p)}
+                  className={`w-full text-left py-3.5 px-3 space-y-1 transition-colors ${
+                    selectedPostId === p.id
+                      ? "bg-[#e8e0d2] rounded-[8px]"
+                      : "hover:bg-[#efe9de]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-sm truncate">
+                      {p.title}
+                    </span>
+                    <span className="tabular-mono text-[10px] text-[#6c6a64] shrink-0">
+                      {p.kind === "article" ? "长文" : "随笔"}
+                    </span>
+                  </div>
+                  <div className="tabular-mono text-[11px] text-[#6c6a64] flex gap-2">
+                    <span>{p.is_published ? "已发布" : "草稿"}</span>
+                    {p.is_pinned && (
+                      <span className="text-[#cc785c] font-medium">置顶</span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 底部常驻：随手发一条随笔（固定在目录栏底部，不随目录滚动） */}
+        <div className="p-6 pt-4 border-t border-[#e6dfd8] space-y-2.5 shrink-0 bg-[#f5f0e8]">
           <div className="tabular-mono caption-upper text-[#6c6a64]">
             QUICK NOTE · 随手发一条随笔
           </div>
@@ -671,6 +800,7 @@ export function AdminWorkspace() {
               className="w-36 px-2.5 py-1.5 rounded-[8px] bg-white border border-[#e6dfd8] tabular-mono text-xs text-[#141413]"
             />
             <button
+              type="button"
               disabled={busy || !quickNote.trim()}
               onClick={handleQuickNotePublish}
               className="press-btn px-4 py-1.5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white text-xs font-medium disabled:opacity-50"
@@ -681,10 +811,10 @@ export function AdminWorkspace() {
         </div>
       </section>
 
-      {/* 右栏：纯白无干扰编辑区 */}
-      <section className="lg:col-span-6 bg-white p-6 sm:p-10 overflow-y-auto">
+      {/* 右栏：独立垂直滚动的纯白无干扰编辑区 */}
+      <section className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto anq-scroll bg-white p-6 sm:p-10">
         {tab === "products" && (
-          <div className="max-w-2xl space-y-6">
+          <div className="max-w-3xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e6dfd8]">
               <h2 className="font-serif text-2xl font-normal text-[#141413]">
                 {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
@@ -1025,7 +1155,7 @@ export function AdminWorkspace() {
         )}
 
         {tab === "posts" && (
-          <div className="max-w-2xl space-y-5">
+          <div className="max-w-3xl space-y-5">
             <div className="flex items-center justify-between pb-4 border-b border-[#e6dfd8]">
               <h2 className="text-lg font-bold">
                 {selectedPostId ? "编辑内容" : "新建文章 / 随笔"}
@@ -1190,7 +1320,7 @@ export function AdminWorkspace() {
         )}
 
         {tab === "profile" && (
-          <div className="max-w-2xl space-y-5">
+          <div className="max-w-3xl space-y-5">
             <h2 className="text-lg font-bold pb-4 border-b border-[#e6dfd8]">
               编辑站点个人资料
             </h2>

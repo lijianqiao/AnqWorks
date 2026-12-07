@@ -264,6 +264,26 @@ input[type="range"].warm-range::-webkit-slider-thumb {
   animation: anqMaskedRise 720ms var(--expo-out) both;
 }
 
+/* 后台三栏独立细滚动条（Linear / Apple Notes 质感） */
+.anq-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(108, 106, 100, 0.28) transparent;
+}
+.anq-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.anq-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.anq-scroll::-webkit-scrollbar-thumb {
+  background: rgba(108, 106, 100, 0.26);
+  border-radius: 999px;
+}
+.anq-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(108, 106, 100, 0.45);
+}
+
 /* 减少动态与透明降级 */
 @media (prefers-reduced-motion: reduce) {
   .anq-reveal-line {

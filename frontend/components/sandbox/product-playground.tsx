@@ -463,11 +463,11 @@ export function ProductPlayground({
         </Link>
       </div>
 
-      {/* 左右顶部严格齐平的 Supabase 风格真实双窗 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* 左 7 列：随选中作品动态切换的真实交互窗口 */}
-        <div className="lg:col-span-7 product-ui-window overflow-hidden">
-          <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-3">
+      {/* 左右顶部与底部严格等高齐平的 Supabase 风格真实双窗 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* 左 7 列：随选中作品动态切换的真实交互窗口（撑满整列高度） */}
+        <div className="lg:col-span-7 product-ui-window overflow-hidden flex flex-col h-full">
+          <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-1.5" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-[#cc785c]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#dcd5cc]" />
@@ -481,7 +481,7 @@ export function ProductPlayground({
             </span>
           </div>
 
-          <div className="p-5 space-y-3.5">
+          <div className="p-5 flex-1 flex flex-col gap-3.5">
             {/* 运行模式状态条 */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-[8px] bg-[#faf9f5] border border-[#ebe6df] text-xs">
               <span className="tabular-mono caption-upper text-[#6c6a64]">
@@ -571,49 +571,56 @@ export function ProductPlayground({
               )}
             </div>
 
-            {/* 实时执行回显条（cmdb-ai 触发高危变更时附带真实 HITL 审批操作） */}
-            <div className="px-3.5 py-2.5 rounded-[8px] bg-[#f5f0e8] space-y-2">
-              <div className="tabular-mono text-xs text-[#252523] leading-relaxed">
-                {currentFeedback}
+            {/* 实时执行回显控制台（自适应填满剩余空间，保证左右双窗严格等高） */}
+            <div className="mt-auto flex-1 min-h-[92px] flex flex-col justify-between px-4 py-3 rounded-[8px] bg-[#f5f0e8] border border-[#ebe6df] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[10px] tabular-mono text-[#8e8b82]">
+                <span>OUTPUT · LIVE SIMULATION</span>
+                <span>{activeToggleText}</span>
               </div>
-              {approvalPending && activeProduct.slug === "cmdb-ai" && (
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApprovalPending(false)
-                      setFeedbackBySlug((prev) => ({
-                        ...prev,
-                        [activeProduct.slug]:
-                          "HITL 审批已拒绝：核心设备重启变更已安全中止并写入审计日志。",
-                      }))
-                    }}
-                    className="press-btn px-2.5 py-1 rounded-[6px] bg-[#181715] text-[#faf9f5] text-[11px] tabular-mono"
-                  >
-                    拒绝变更
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApprovalPending(false)
-                      setFeedbackBySlug((prev) => ({
-                        ...prev,
-                        [activeProduct.slug]:
-                          "HITL 审批通过（演示模式）：已记录审批人签名并下发变更任务。",
-                      }))
-                    }}
-                    className="press-btn px-2.5 py-1 rounded-[6px] border border-[#e6dfd8] bg-white text-[#141413] text-[11px] tabular-mono"
-                  >
-                    模拟批准
-                  </button>
+
+              <div className="space-y-2">
+                <div className="tabular-mono text-xs text-[#252523] leading-relaxed">
+                  {currentFeedback}
                 </div>
-              )}
+                {approvalPending && activeProduct.slug === "cmdb-ai" && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApprovalPending(false)
+                        setFeedbackBySlug((prev) => ({
+                          ...prev,
+                          [activeProduct.slug]:
+                            "HITL 审批已拒绝：核心设备重启变更已安全中止并写入审计日志。",
+                        }))
+                      }}
+                      className="press-btn px-2.5 py-1 rounded-[6px] bg-[#181715] text-[#faf9f5] text-[11px] tabular-mono"
+                    >
+                      拒绝变更
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApprovalPending(false)
+                        setFeedbackBySlug((prev) => ({
+                          ...prev,
+                          [activeProduct.slug]:
+                            "HITL 审批通过（演示模式）：已记录审批人签名并下发变更任务。",
+                        }))
+                      }}
+                      className="press-btn px-2.5 py-1 rounded-[6px] border border-[#e6dfd8] bg-white text-[#141413] text-[11px] tabular-mono"
+                    >
+                      模拟批准
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 右 5 列：与左侧顶部齐平的工程洞察窗 + 项目概览直链卡 */}
-        <div className="lg:col-span-5 space-y-5">
+        {/* 右 5 列：与左侧严格等高对齐的工程洞察窗 + 项目概览直链卡 */}
+        <div className="lg:col-span-5 flex flex-col gap-5 h-full">
           {/* 右上窗：随当前选中项目动态切换（ZephBar 显示内存滑块，其余项目显示工程指标） */}
           <div className="product-ui-window overflow-hidden">
             <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-2">
@@ -693,9 +700,9 @@ export function ProductPlayground({
             </div>
           </div>
 
-          {/* 右下窗：当前选中真实项目概览与直链 */}
-          <div className="product-ui-window overflow-hidden">
-            <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-2">
+          {/* 右下窗：当前选中真实项目概览与直链（flex-1 吸收高度差，保证左右严格平底） */}
+          <div className="product-ui-window overflow-hidden flex-1 flex flex-col">
+            <div className="px-4 py-3 bg-[#faf9f5] border-b border-[#e6dfd8] flex items-center justify-between gap-2 shrink-0">
               <span className="tabular-mono text-xs text-[#141413] truncate">
                 {activeProduct.github_repo || activeProduct.name}
               </span>
@@ -705,46 +712,48 @@ export function ProductPlayground({
               </span>
             </div>
 
-            <div className="p-5 space-y-3 text-xs">
+            <div className="p-5 flex-1 flex flex-col justify-between gap-4 text-xs">
               <p className="text-[13px] leading-[1.6] text-[#3d3d3a]">
                 {activeProduct.summary}
               </p>
 
-              <div className="pt-3 border-t border-[#ebe6df] space-y-2 tabular-mono text-[#6c6a64]">
-                <div className="flex justify-between gap-2">
-                  <span>VERSION</span>
-                  <span className="text-[#141413]">
-                    {activeProduct.latest_version || activeProduct.status}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span>STACK / OS</span>
-                  <span className="text-[#141413] text-right">
-                    {activeProduct.platforms.join(" · ") || "Open Source"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                {activeProduct.download_url && (
-                  <a
-                    href={activeProduct.download_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="press-btn h-10 px-4 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] font-medium"
-                  >
-                    <span>
-                      {isReleaseLink ? "GitHub Releases 下载" : "前往 GitHub 仓库"}
+              <div className="space-y-3">
+                <div className="pt-3 border-t border-[#ebe6df] space-y-2 tabular-mono text-[#6c6a64]">
+                  <div className="flex justify-between gap-2">
+                    <span>VERSION</span>
+                    <span className="text-[#141413]">
+                      {activeProduct.latest_version || activeProduct.status}
                     </span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-                <Link
-                  href={`/products/${activeProduct.slug}`}
-                  className="press-btn h-10 px-4 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#141413] inline-flex items-center text-[13px] font-medium"
-                >
-                  查看详情
-                </Link>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>STACK / OS</span>
+                    <span className="text-[#141413] text-right">
+                      {activeProduct.platforms.join(" · ") || "Open Source"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                  {activeProduct.download_url && (
+                    <a
+                      href={activeProduct.download_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press-btn h-10 px-4 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] font-medium"
+                    >
+                      <span>
+                        {isReleaseLink ? "GitHub Releases 下载" : "前往 GitHub 仓库"}
+                      </span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  <Link
+                    href={`/products/${activeProduct.slug}`}
+                    className="press-btn h-10 px-4 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#141413] inline-flex items-center text-[13px] font-medium"
+                  >
+                    查看详情
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

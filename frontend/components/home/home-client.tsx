@@ -51,14 +51,11 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
   const articles = posts.filter((p) => p.kind === "article")
   const notes = posts.filter((p) => p.kind === "note")
   const flagship = products[0]
-  const navCtaName = flagship
-    ? flagship.name.replace(/（.*?）|\(.*?\)/g, "").trim()
-    : ""
+  const developerName = profile.display_name?.trim() || "lijianqiao"
   const githubProfileUrl =
     profile.social_links.find((l) =>
       l.label.toLowerCase().includes("github")
-    )?.url ||
-    "https://github.com/lijianqiao"
+    )?.url || "https://github.com/lijianqiao"
 
   // 全局 Cmd+K / Ctrl+K 0ms 瞬开快捷键
   useEffect(() => {
@@ -77,57 +74,58 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
       <div className="min-h-screen bg-[#faf9f5] text-[#141413]">
         <TranslucentNav
           onOpenPalette={() => setPaletteOpen(true)}
-          primaryCtaHref={flagship?.download_url || "/#download"}
-          primaryCtaLabel={navCtaName ? `下载 ${navCtaName}` : "下载作品"}
+          primaryCtaHref="/#products"
+          primaryCtaLabel="浏览作品"
+          githubUrl={githubProfileUrl}
         />
 
         <main>
-          {/* Band 1: 奶油纸白首屏 + 右侧 3D 陶瓷炭黑艺术雕塑 */}
+          {/* Band 1: 个人主页首屏（以 lijianqiao 本人为主角）+ 右侧 3D 陶瓷炭黑雕塑 */}
           <section className="py-14 sm:py-20 bg-[#faf9f5]">
             <div className="wrap">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
                 <div className="lg:col-span-7 space-y-6">
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#efe9de] px-3 py-1 text-[13px] font-medium text-[#141413]">
                     <span className="h-[7px] w-[7px] rounded-full bg-[#24b47e]" />
-                    <span>
-                      {profile.status_text || "ZephBar 现已发布"}
-                    </span>
+                    <span>{profile.status_text || `${developerName} · 独立开发者`}</span>
                   </div>
 
                   <h1 className="display-xl text-[#141413]">
                     <SplitReveal
                       lines={[
-                        "为专注工作打造的",
-                        "克制、轻快、",
-                        "原生桌面工具。",
+                        `你好，我是 ${developerName}。`,
+                        "一个不成功，",
+                        "但单纯有趣的人。",
                       ]}
                     />
                   </h1>
 
-                  <p className="max-w-[520px] text-[17px] leading-[1.65] text-[#252523]">
-                    {profile.headline}{" "}
+                  <p className="max-w-[540px] text-[17px] leading-[1.7] text-[#252523]">
+                    {profile.headline} 所有开源作品与代码均托管在{" "}
                     <a
-                      href="#download"
+                      href={githubProfileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="editorial-link whitespace-nowrap"
                     >
-                      直链 GitHub Releases
+                      GitHub ↗
                     </a>
                     。
                   </p>
 
                   <div className="pt-2 flex flex-wrap items-center gap-3">
                     <a
-                      href="#windows"
+                      href="#products"
                       className="press-btn h-10 px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-2 text-[14px] font-medium"
                     >
-                      <span>试用交互窗口</span>
+                      <span>浏览我的作品</span>
                       <span aria-hidden="true">↓</span>
                     </a>
                     <a
-                      href="#products"
+                      href="#writing"
                       className="press-btn h-10 px-5 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#141413] inline-flex items-center text-[14px] font-medium"
                     >
-                      浏览全部作品
+                      读几篇随笔
                     </a>
                   </div>
                 </div>
@@ -138,30 +136,31 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                 </div>
               </div>
 
-              {/* 底部等宽工程参数条（对齐 ZephBar 实测基线） */}
+              {/* 底部个人开发者坐标条 */}
               <div className="mt-14 pt-6 border-t border-[#e6dfd8] grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div>
-                  <div className="caption-upper text-[#6c6a64]">
-                    SINGLE BINARY
-                  </div>
+                  <div className="caption-upper text-[#6c6a64]">DEVELOPER</div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    ~2.5 MB
+                    <a
+                      href={githubProfileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="editorial-link"
+                    >
+                      @{developerName}
+                    </a>
                   </div>
                 </div>
                 <div>
-                  <div className="caption-upper text-[#6c6a64]">
-                    IDLE MEMORY
-                  </div>
+                  <div className="caption-upper text-[#6c6a64]">FOCUS</div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    ≤ 17 MB RAM
+                    Rust · Python · Web
                   </div>
                 </div>
                 <div>
-                  <div className="caption-upper text-[#6c6a64]">
-                    WAKE LATENCY
-                  </div>
+                  <div className="caption-upper text-[#6c6a64]">OPEN SOURCE</div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    ≤ 16 ms
+                    {products.length} 个代表开源项目
                   </div>
                 </div>
                 <div>
@@ -334,45 +333,43 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
             </div>
           </section>
 
-          {/* Band 6: 全幅陶土珊瑚红下载召唤带 (callout-band-coral #cc785c) */}
+          {/* Band 6: 全幅陶土珊瑚红开源召唤带 (callout-band-coral #cc785c) */}
           <section id="download" className="pb-20 bg-[#faf9f5]">
             <div className="wrap">
               <div className="rounded-[12px] bg-[#cc785c] text-white p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-7">
                 <div className="max-w-xl space-y-2.5">
                   <div className="caption-upper text-white/80">
-                    DIRECT GITHUB RELEASES
+                    OPEN SOURCE · @{developerName.toUpperCase()}
                   </div>
                   <h2 className="display-sm text-white">
-                    下载即用，无中间站、无广告捆绑、无登录墙。
+                    全部开源，下载即用，欢迎在 GitHub 交流或点个 Star。
                   </h2>
                   <p className="text-[14px] leading-[1.6] text-white/90">
-                    所有软件安装包均直接托管于 GitHub
-                    Releases，附带完整更新日志与校验值。
+                    无中间下载站、无广告捆绑、无登录墙。所有桌面软件与全栈项目源码及安装包均直接托管于 GitHub。
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <a
+                    href={githubProfileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press-btn h-10 px-5 rounded-[8px] bg-[#faf9f5] hover:bg-white text-[#141413] inline-flex items-center gap-1.5 text-[14px] font-medium"
+                  >
+                    <span>访问 GitHub 主页</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
                   {flagship?.download_url && (
                     <a
                       href={flagship.download_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="press-btn h-10 px-5 rounded-[8px] bg-[#faf9f5] hover:bg-white text-[#141413] inline-flex items-center gap-1.5 text-[14px] font-medium"
+                      className="press-btn h-10 px-5 rounded-[8px] border border-white/45 hover:bg-white/10 text-white inline-flex items-center gap-1.5 text-[14px] font-medium"
                     >
-                      <span>
-                        下载 {flagship.name} {flagship.latest_version}
-                      </span>
+                      <span>体验 ZephBar {flagship.latest_version}</span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}
-                  <a
-                    href={githubProfileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="press-btn h-10 px-5 rounded-[8px] border border-white/45 hover:bg-white/10 text-white inline-flex items-center text-[14px] font-medium"
-                  >
-                    浏览 GitHub 仓库
-                  </a>
                 </div>
               </div>
             </div>
