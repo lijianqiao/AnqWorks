@@ -1,10 +1,8 @@
 /**
- * Band 4 深炭黑技术架构与代码展示卡（product-mockup-dark + code-window-card）
+ * Band 4 全宽暖炭黑工程架构区内容（严格对齐 DESIGN.md v2.0.0）
  *
- * 严格对齐 frontend/DESIGN.md v2.0.0：
- * - 外壳 `#181715` + `#2e2c28` 边框，`12px` 圆角；
- * - 内部 `code-window-card` 采用 `#1f1e1b` 代码区 + `#252320` 抬升标签顶栏；
- * - 语法高光收敛为奶油白 `#e8e0d2` 与陶土珊瑚红 `#cc785c`，杜绝霓虹荧光色。
+ * 位于全宽 `#181715` 暖炭黑横带内，彻底拉开相邻区块的明暗表面节奏；
+ * 去除机械编号，右侧为 `#1f1e1b` + `#252320` 顶栏的可切换代码窗。
  */
 "use client"
 
@@ -19,26 +17,35 @@ interface ArchitectureCodeBandProps {
 
 export function ArchitectureCodeBand({
   onOpenPalette,
-  latestVersion = "v1.4.2",
+  latestVersion = "v0.2.4",
 }: ArchitectureCodeBandProps) {
   const [tab, setTab] = useState<CodeTabKey>("release")
 
   return (
-    <div className="rounded-[12px] bg-[#181715] text-[#faf9f5] border border-[#2e2c28] p-7 sm:p-10 lg:p-12">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-12 items-center">
+    <div className="space-y-10">
+      {/* 刊物级深色天头细线 */}
+      <div className="pt-4 border-t border-[#2e2c28] flex items-center justify-between gap-4 text-xs tabular-mono text-[#8e8b82]">
+        <span className="text-[#cc785c] tracking-[0.08em] uppercase">
+          Engineering Craft
+        </span>
+        <span>Rust · Axum · Next.js</span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         {/* 左 5 列：工程取舍说明 */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="caption-upper text-[#cc785c]">03 · ENGINEERING</div>
-          <h2 className="display-md text-[#faf9f5]">
-            单人可长期维护的极简全栈架构
+        <div className="lg:col-span-5 space-y-5">
+          <h2 className="display-lg text-[#faf9f5]">
+            单人可长期维护的
+            <br />
+            极简工程架构
           </h2>
-          <p className="text-[15px] leading-[1.65] text-[#a09d96]">
-            后端采用 Rust Axum 编译为约 20 MB 的 Distroless 单二进制镜像，内置 60
-            秒内存 TTL 热点缓存与 Supabase PostgreSQL 全表 RLS 保护；后台通过
-            GitHub OAuth 白名单直连更新，零多余中间件负担。
+          <p className="text-[15px] leading-[1.7] text-[#a09d96]">
+            桌面端追求 Rust + Win32 原生零冗余；Web 后端编译为约 20 MB 的
+            Distroless 单二进制，配合 60 秒内存 TTL 缓存与 Supabase 全表
+            RLS，把维护心智压到最低。
           </p>
 
-          <div className="pt-2 flex flex-wrap gap-3">
+          <div className="pt-1 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={onOpenPalette}
