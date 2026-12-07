@@ -1,10 +1,11 @@
 /**
- * 瑞士编辑风文章目录 + 动态随笔流 + 右侧滑出阅读抽屉（WritingSection）
+ * 刊物编辑风文章目录 + 暖米色随笔卡 + 16px 圆角奶油阅读弹窗（WritingSection）
  *
- * 设计要点：
- * - 去卡片汤：左 7 列文章采用无框 1px 发丝水平分割线；右 5 列随笔采用清爽时间轴流；
- * - 点击任意文章打开右侧滑出抽屉（使用统一 `EASE_DRAWER` 曲线，420ms，对称进出，支持 ESC 关闭）；
- * - 抽屉顶部提供「独立阅读页 ↗」直链至 `/posts/[slug]`，兼顾首页速览与直链分享。
+ * 严格对齐 frontend/DESIGN.md v2.0.0：
+ * - 左侧 `#e6dfd8` 细线分割的长文目录，标题采用 400 细字重衬线体；
+ * - 点击任意文章/随笔通过 `createPortal` 弹出 `16px` 圆角 `#faf9f5` 阅读弹窗（严格盖过 64px 顶栏），
+ *   顶部附带「独立阅读页 ↗」链接与 `ESC` 关闭；
+ * - 右侧随笔近况收纳在无阴影 `#efe9de`（surface-card）暖米色卡片中。
  */
 "use client"
 
@@ -13,7 +14,7 @@ import { createPortal } from "react-dom"
 import Link from "next/link"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import type { Post } from "@/lib/types"
-import { EASE_DRAWER } from "@/lib/motion-tokens"
+import { EXPO_OUT } from "@/lib/motion-tokens"
 import { MarkdownView } from "./markdown-view"
 
 interface WritingSectionProps {
@@ -50,124 +51,107 @@ export function WritingSection({
   return (
     <>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
-        {/* 左 7 列：瑞士无框长文索引 */}
-        <div className="lg:col-span-7">
-          <div className="flex items-baseline justify-between pb-4 border-b border-[#0A5D3A]/20">
-            <h3 className="tabular-mono text-xs font-bold uppercase tracking-[0.1em] text-[#0A5D3A]">
-              长文归档 · ARTICLES
-            </h3>
-            <span className="tabular-mono text-xs text-[#5C7469]">
-              {articles.length} 篇
-            </span>
-          </div>
-
-          <div className="divide-y divide-[#0A5D3A]/14">
-            {articles.length === 0 ? (
-              <p className="py-8 text-sm text-[#5C7469]">暂无已发布长文</p>
-            ) : (
-              articles.map((post) => (
+        {/* 左 7 列：细线分割长文索引 */}
+        <div className="lg:col-span-7 border-t border-[#e6dfd8]">
+          {articles.length === 0 ? (
+            <p className="py-8 text-sm text-[#6c6a64]">暂无已发布长文</p>
+          ) : (
+            <div className="divide-y divide-[#e6dfd8]">
+              {articles.map((post) => (
                 <article
                   key={post.id}
-                  className="group py-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 sm:gap-6"
+                  className="group py-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-6"
                 >
                   <button
                     type="button"
                     onClick={() => onOpenPost(post)}
-                    className="text-left flex-1 min-w-0 space-y-1.5"
+                    className="text-left flex-1 min-w-0 space-y-2 transition-[padding] duration-200 hover:pl-1.5"
                   >
-                    <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="flex items-center gap-2.5 flex-wrap tabular-mono text-xs text-[#6c6a64]">
                       {post.is_pinned && (
-                        <span className="tabular-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#efe9de] text-[#141413] text-[11px]">
                           PINNED
                         </span>
                       )}
-                      <h4 className="text-[18px] sm:text-[19px] font-semibold leading-[1.35] tracking-[-0.015em] text-[#0A5D3A] group-hover:text-[#FF5A1E] transition-colors">
-                        {post.title}
-                      </h4>
+                      {post.tags.map((tag) => (
+                        <span key={tag}>#{tag}</span>
+                      ))}
                     </div>
+
+                    <h3 className="font-serif text-[24px] font-normal leading-[1.25] tracking-[-0.2px] text-[#141413] group-hover:text-[#cc785c] transition-colors">
+                      {post.title}
+                    </h3>
+
                     {post.summary && (
-                      <p className="text-sm leading-relaxed text-[#5C7469] line-clamp-2">
+                      <p className="text-[14px] leading-[1.6] text-[#6c6a64] line-clamp-2">
                         {post.summary}
                       </p>
                     )}
-                    {post.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {post.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="tabular-mono text-[11px] text-[#5C7469]"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </button>
 
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                    <time className="tabular-mono text-xs text-[#5C7469]">
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-0.5">
+                    <time className="tabular-mono text-xs text-[#6c6a64]">
                       {formatDate(post.published_at || post.created_at)}
                     </time>
                     <Link
                       href={`/posts/${post.slug}`}
-                      className="tabular-mono text-xs text-[#0A5D3A] opacity-70 hover:opacity-100 hover:text-[#FF5A1E]"
+                      className="editorial-link tabular-mono text-xs"
                     >
                       独立页 ↗
                     </Link>
                   </div>
                 </article>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* 右 5 列：动态随笔时间轴 */}
-        <div className="lg:col-span-5">
-          <div className="flex items-baseline justify-between pb-4 border-b border-[#0A5D3A]/20">
-            <h3 className="tabular-mono text-xs font-bold uppercase tracking-[0.1em] text-[#0A5D3A]">
-              随笔与近况 · NOTES
-            </h3>
-            <span className="tabular-mono text-xs text-[#5C7469]">
+        {/* 右 5 列：无阴影暖米色随笔卡片 */}
+        <aside className="lg:col-span-5 h-fit rounded-[12px] bg-[#efe9de] p-7 space-y-5">
+          <div className="flex items-center justify-between">
+            <span className="caption-upper text-[#141413]">
+              NOTES · 随笔近况
+            </span>
+            <span className="tabular-mono text-[11px] text-[#6c6a64]">
               {notes.length} 条
             </span>
           </div>
 
-          <div className="mt-5 space-y-6 border-l border-[#0A5D3A]/16 pl-5">
-            {notes.length === 0 ? (
-              <p className="text-sm text-[#5C7469]">暂无随笔</p>
-            ) : (
-              notes.map((note) => (
-                <div key={note.id} className="relative space-y-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-[#FF5A1E]"
-                  />
+          {notes.length === 0 ? (
+            <p className="text-sm text-[#6c6a64]">暂无随笔</p>
+          ) : (
+            <div className="divide-y divide-[#e6dfd8]">
+              {notes.map((note) => (
+                <div
+                  key={note.id}
+                  className="py-4 first:pt-0 last:pb-0 space-y-1.5"
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <time className="tabular-mono text-[11px] text-[#5C7469]">
+                    <time className="tabular-mono text-[11px] text-[#6c6a64]">
                       {formatDate(note.published_at || note.created_at)}
                     </time>
                     <button
                       type="button"
                       onClick={() => onOpenPost(note)}
-                      className="tabular-mono text-[11px] text-[#0A5D3A] hover:text-[#FF5A1E]"
+                      className="editorial-link tabular-mono text-[11px]"
                     >
                       展开
                     </button>
                   </div>
-                  <h4 className="text-[15px] font-semibold text-[#0A5D3A]">
+                  <h4 className="text-[15px] font-medium text-[#141413]">
                     {note.title}
                   </h4>
-                  <p className="text-sm leading-[1.7] text-[#234235]">
+                  <p className="text-[14px] leading-[1.6] text-[#3d3d3a]">
                     {note.summary || note.content_md}
                   </p>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
+              ))}
+            </div>
+          )}
+        </aside>
       </div>
 
-      {/* 右侧对称路径阅读抽屉（Portal 挂载至 body、z-[60] 确保严格盖过 64px 顶栏） */}
+      {/* Portal 挂载至 body 的 16px 圆角奶油阅读弹窗（z-[65] 严格盖过 64px 顶栏） */}
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
@@ -176,28 +160,36 @@ export function WritingSection({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0.14 : 0.22 }}
+                transition={{ duration: reducedMotion ? 0.12 : 0.18 }}
                 onClick={onClosePost}
-                className="fixed inset-0 z-[60] flex justify-end bg-[#063E26]/45 backdrop-blur-[2px]"
+                className="fixed inset-0 z-[65] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[8vh] pb-8 px-4 overflow-y-auto"
                 role="dialog"
                 aria-modal="true"
                 aria-label={activePost.title}
               >
-                <motion.aside
-                  initial={reducedMotion ? { opacity: 0 } : { x: "100%" }}
-                  animate={reducedMotion ? { opacity: 1 } : { x: 0 }}
-                  exit={reducedMotion ? { opacity: 0 } : { x: "100%" }}
+                <motion.article
+                  initial={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 12, scale: 0.98 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 8, scale: 0.99 }
+                  }
                   transition={
                     reducedMotion
-                      ? { duration: 0.15 }
-                      : { duration: 0.42, ease: EASE_DRAWER }
+                      ? { duration: 0.12 }
+                      : { duration: 0.28, ease: EXPO_OUT }
                   }
                   onClick={(e) => e.stopPropagation()}
-                  className="h-full w-full max-w-2xl bg-[#F5F5F2] border-l border-[#0A5D3A]/20 flex flex-col shadow-2xl"
+                  className="w-full max-w-[680px] max-h-[82vh] overflow-y-auto rounded-[16px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413] shadow-[0_20px_48px_rgba(20,20,19,0.12)]"
                 >
-                  <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[#0A5D3A]/14 bg-white">
-                    <div className="flex items-center gap-2 tabular-mono text-xs text-[#5C7469]">
-                      <span className="px-2 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A] font-bold uppercase">
+                  <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-7 py-4 border-b border-[#e6dfd8] bg-[#faf9f5]/95 backdrop-blur-sm">
+                    <div className="flex items-center gap-2.5 tabular-mono text-xs text-[#6c6a64]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#141413] uppercase">
                         {activePost.kind}
                       </span>
                       <span>
@@ -206,26 +198,27 @@ export function WritingSection({
                         )}
                       </span>
                     </div>
+
                     <div className="flex items-center gap-3">
                       <Link
                         href={`/posts/${activePost.slug}`}
-                        className="u-link tabular-mono text-xs font-semibold text-[#0A5D3A] hover:text-[#FF5A1E]"
+                        className="editorial-link tabular-mono text-xs"
                       >
                         独立阅读页 ↗
                       </Link>
                       <button
                         type="button"
                         onClick={onClosePost}
-                        className="press-btn h-8 px-2.5 rounded-md border border-[#0A5D3A]/20 text-xs tabular-mono text-[#0A5D3A] hover:border-[#FF5A1E] hover:text-[#FF5A1E]"
+                        className="press-btn h-8 px-2.5 rounded-[6px] border border-[#e6dfd8] bg-[#efe9de] text-xs tabular-mono text-[#141413] hover:bg-[#e8e0d2]"
                       >
                         ESC
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto px-6 sm:px-10 py-8 space-y-6">
-                    <header className="space-y-3 border-b border-[#0A5D3A]/14 pb-6">
-                      <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-[#0A5D3A] leading-tight">
+                  <div className="px-7 sm:px-9 py-7 space-y-6">
+                    <header className="space-y-3 border-b border-[#e6dfd8] pb-5">
+                      <h2 className="display-md text-[#141413]">
                         {activePost.title}
                       </h2>
                       {activePost.tags.length > 0 && (
@@ -233,7 +226,7 @@ export function WritingSection({
                           {activePost.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="tabular-mono text-[11px] px-2 py-0.5 rounded bg-[#EAEAE4] text-[#0A5D3A]"
+                              className="tabular-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#6c6a64]"
                             >
                               #{tag}
                             </span>
@@ -244,7 +237,7 @@ export function WritingSection({
 
                     <MarkdownView content={activePost.content_md} />
                   </div>
-                </motion.aside>
+                </motion.article>
               </motion.div>
             )}
           </AnimatePresence>,

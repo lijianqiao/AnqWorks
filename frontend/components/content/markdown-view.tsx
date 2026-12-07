@@ -1,5 +1,8 @@
 /**
- * 安全 Markdown 渲染组件（基于 react-markdown + remark-gfm，杜绝 XSS）
+ * 刊物级 Markdown 渲染组件（对齐 DESIGN.md v2.0.0）
+ *
+ * - 标题采用 400 字重衬线体（#141413），正文采用温润暖墨（#3d3d3a）；
+ * - 链接使用单一陶土珊瑚红（#cc785c），行内代码为暖米色（#efe9de），代码块为暖炭黑（#181715）。
  */
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -12,27 +15,27 @@ interface MarkdownViewProps {
 export function MarkdownView({ content, className }: MarkdownViewProps) {
   return (
     <div
-      className={`space-y-4 text-[15px] leading-[1.85] text-[#234235] ${className ?? ""}`}
+      className={`space-y-4 text-[15px] leading-[1.75] text-[#3d3d3a] ${className ?? ""}`}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children }) => (
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#0A5D3A] pt-2">
+            <h1 className="font-serif text-3xl font-normal tracking-[-0.5px] text-[#141413] pt-2">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-xl font-bold tracking-[-0.02em] text-[#0A5D3A] pt-3">
+            <h2 className="font-serif text-2xl font-normal tracking-[-0.3px] text-[#141413] pt-3">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-lg font-semibold text-[#0A5D3A] pt-2">
+            <h3 className="text-lg font-medium text-[#141413] pt-2">
               {children}
             </h3>
           ),
-          p: ({ children }) => <p className="leading-[1.85]">{children}</p>,
+          p: ({ children }) => <p className="leading-[1.75]">{children}</p>,
           ul: ({ children }) => (
             <ul className="list-disc pl-5 space-y-1.5">{children}</ul>
           ),
@@ -44,7 +47,7 @@ export function MarkdownView({ content, className }: MarkdownViewProps) {
               href={href}
               target={href?.startsWith("http") ? "_blank" : undefined}
               rel={href?.startsWith("http") ? "noopener noreferrer" : undefined}
-              className="text-[#0A5D3A] underline decoration-[#FF5A1E] underline-offset-4 hover:text-[#FF5A1E]"
+              className="editorial-link"
             >
               {children}
             </a>
@@ -53,24 +56,24 @@ export function MarkdownView({ content, className }: MarkdownViewProps) {
             const isBlock = Boolean(codeClass)
             if (isBlock) {
               return (
-                <code className="tabular-mono text-xs leading-relaxed text-[#E1F45B]">
+                <code className="tabular-mono text-[13px] leading-relaxed text-[#faf9f5]">
                   {children}
                 </code>
               )
             }
             return (
-              <code className="tabular-mono text-[13px] px-1.5 py-0.5 rounded bg-[#EAEAE4] text-[#0A5D3A]">
+              <code className="tabular-mono text-[13px] px-1.5 py-0.5 rounded-[4px] bg-[#efe9de] text-[#141413]">
                 {children}
               </code>
             )
           },
           pre: ({ children }) => (
-            <pre className="rounded-xl bg-[#063E26] text-[#F5F5F2] p-5 overflow-x-auto border border-[#0A5D3A]/20">
+            <pre className="rounded-[12px] bg-[#181715] text-[#faf9f5] p-5 overflow-x-auto border border-[#2e2c28]">
               {children}
             </pre>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-[#FF5A1E] pl-4 text-[#5C7469]">
+            <blockquote className="border-l-2 border-[#cc785c] pl-4 text-[#6c6a64]">
               {children}
             </blockquote>
           ),

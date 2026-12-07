@@ -1,15 +1,15 @@
 /**
- * 前台首页交互装配壳（HomeClient）
+ * 前台主叙事首页装配壳（HomeClient — DESIGN.md v2.0.0 Editorial Precision System）
  *
- * 编排 5 大 Light Precision Studio 节奏区块：
- * 01 Hero 首屏（100svh，左 7 列 E2 遮罩斜切大标题 + 行动按钮；右 5 列无框 3D 交互热区；底部 3 款作品极简索引条）
- * 过渡 E5 亮黄速率感应跑马灯
- * 02 全宽森林绿 3D 滚动拆解 + E3/E4B Bento 聚光发丝网格（100svh）
- * 03 E3/E6 作品切换与 ZephBar 实时微缩沙盒
- * 04 瑞士无框长文索引（右侧抽屉阅读）+ 动态随笔时间轴
- * 05 森林绿巨型 ANQWORKS 字标页脚
- *
- * 全局挂载：Lenis 平滑滚动、单一 WebGL 3D 运镜层、0ms 瞬开 `⌘K` 面板。
+ * 严格遵循表面明暗交替节奏（相邻区块绝不重复背景模式）：
+ * - TopNav: 64px 暖奶油毛玻璃顶栏
+ * - Band 1 (#faf9f5): 细字重 400 衬线大标题 + 右侧 16px 圆角 3D 陶瓷×炭黑×珊瑚红雕塑舞台 + 底部等宽参数条
+ * - Band 2 (#faf9f5 + #efe9de 无阴影特性卡): 真实后端产品矩阵（feature-card-cream）
+ * - Band 3 (#f5f0e8 柔和过渡带 + #ffffff 悬浮双窗): Supabase 风格真实桌面软件交互窗 + 资源对比/校验窗
+ * - Band 4 (#181715 暖炭黑卡片): 全栈架构说明 + 可切换代码窗（product-mockup-dark）
+ * - Band 5 (#faf9f5 + #efe9de 随笔卡): 细线文章目录（点击开 16px 阅读弹窗）+ 动态随笔
+ * - Band 6 (#cc785c 全幅珊瑚红召唤带): 直接跳转 GitHub Releases 的唯一大面积彩色高潮
+ * - Band 7 (#181715): 暖炭黑页脚
  */
 "use client"
 
@@ -21,12 +21,9 @@ import { TranslucentNav } from "@/components/layout/translucent-nav"
 import { CommandPalette } from "@/components/layout/command-palette"
 import { MonumentalFooter } from "@/components/layout/monumental-footer"
 import { SplitReveal } from "@/components/motion/split-reveal"
-import { MagneticButton } from "@/components/motion/magnetic-button"
-import { VelocityMarquee } from "@/components/motion/velocity-marquee"
-import { SpotlightBento } from "@/components/motion/spotlight-bento"
 import { Global3DWrapper } from "@/components/three/global-3d-wrapper"
-import { StaticSculptureFallback } from "@/components/three/static-sculpture-fallback"
 import { ProductPlayground } from "@/components/sandbox/product-playground"
+import { ArchitectureCodeBand } from "@/components/home/architecture-code-band"
 import { WritingSection } from "@/components/content/writing-section"
 
 interface HomeClientProps {
@@ -35,13 +32,28 @@ interface HomeClientProps {
   posts: Post[]
 }
 
+const STATUS_DOT: Record<
+  Product["status"],
+  { label: string; colorClass: string }
+> = {
+  published: { label: "Released", colorClass: "bg-[#24b47e]" },
+  beta: { label: "Beta", colorClass: "bg-[#d4a017]" },
+  wip: { label: "In Progress", colorClass: "bg-[#8e8b82]" },
+}
+
 export function HomeClient({ profile, products, posts }: HomeClientProps) {
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [drawerPost, setDrawerPost] = useState<Post | null>(null)
+  const [activePost, setActivePost] = useState<Post | null>(null)
 
   const articles = posts.filter((p) => p.kind === "article")
   const notes = posts.filter((p) => p.kind === "note")
   const flagship = products[0]
+  const githubProfileUrl =
+    profile.social_links.find((l) =>
+      l.label.toLowerCase().includes("github")
+    )?.url ||
+    flagship?.download_url ||
+    "https://github.com"
 
   // 全局 Cmd+K / Ctrl+K 0ms 瞬开快捷键
   useEffect(() => {
@@ -57,215 +69,288 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
 
   return (
     <LenisProvider>
-      <div className="relative min-h-screen bg-[#F5F5F2] text-[#0A5D3A]">
+      <div className="min-h-screen bg-[#faf9f5] text-[#141413]">
         <TranslucentNav
           onOpenPalette={() => setPaletteOpen(true)}
-          primaryCtaHref={flagship?.download_url || "#sandbox"}
-          primaryCtaLabel={
-            flagship ? `下载 ${flagship.name}` : "浏览作品"
-          }
+          primaryCtaHref={flagship?.download_url || "/#download"}
+          primaryCtaLabel={flagship ? `下载 ${flagship.name}` : "下载作品"}
         />
 
-        {/* 单一全屏透明 3D 运镜画布（仅桌面端且未开启减少动态效果时挂载） */}
-        <Global3DWrapper />
-
         <main>
-          {/* 01 Hero 首屏 */}
-          <section
-            id="hero"
-            className="relative min-h-[100svh] pt-24 pb-10 flex flex-col justify-between dot-matrix-light"
-          >
-            <div className="wrap my-auto py-8 lg:py-12">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-                {/* 左 7 列：E2 遮罩斜切主标题与双动作 */}
-                <div className="lg:col-span-7 relative z-20 space-y-7">
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-[#0A5D3A]/15 bg-white/80 px-3.5 py-1.5 text-xs">
-                    <span className="h-2 w-2 rounded-full bg-[#FF5A1E]" />
-                    <span className="tabular-mono font-semibold text-[#0A5D3A]">
-                      {profile.status_text || "BUILDING NATIVE TOOLS"}
+          {/* Band 1: 奶油纸白首屏 + 右侧 3D 陶瓷炭黑艺术雕塑 */}
+          <section className="py-14 sm:py-20 bg-[#faf9f5]">
+            <div className="wrap">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#efe9de] px-3 py-1 text-[13px] font-medium text-[#141413]">
+                    <span className="h-[7px] w-[7px] rounded-full bg-[#24b47e]" />
+                    <span>
+                      {profile.status_text || "ZephBar 现已发布"}
                     </span>
                   </div>
 
-                  <h1 className="text-[clamp(2.65rem,6.2vw,5.4rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[#0A5D3A]">
+                  <h1 className="display-xl text-[#141413]">
                     <SplitReveal
-                      lines={["精密工具，", "克制而锋利。"]}
-                      accentIndex={1}
+                      lines={[
+                        "为专注工作打造的",
+                        "克制、轻快、",
+                        "原生桌面工具。",
+                      ]}
                     />
                   </h1>
 
-                  <p className="max-w-xl text-base sm:text-[17px] leading-[1.75] text-[#234235]">
-                    {profile.headline}
+                  <p className="max-w-[520px] text-[17px] leading-[1.65] text-[#252523]">
+                    {profile.headline}{" "}
+                    <a
+                      href="#download"
+                      className="editorial-link whitespace-nowrap"
+                    >
+                      直链 GitHub Releases
+                    </a>
+                    。
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <MagneticButton
-                      href="#sandbox"
-                      className="h-12 px-6 rounded-xl bg-[#FF5A1E] hover:bg-[#E5480E] text-white inline-flex items-center gap-2 text-sm font-semibold"
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <a
+                      href="#windows"
+                      className="press-btn h-10 px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-2 text-[14px] font-medium"
                     >
-                      <span>体验实时沙盒</span>
+                      <span>试用交互窗口</span>
                       <span aria-hidden="true">↓</span>
-                    </MagneticButton>
-
-                    <MagneticButton
-                      href="#writing"
-                      className="h-12 px-6 rounded-xl border border-[#0A5D3A]/20 bg-white/85 hover:border-[#0A5D3A] text-[#0A5D3A] inline-flex items-center gap-2 text-sm font-semibold"
+                    </a>
+                    <a
+                      href="#products"
+                      className="press-btn h-10 px-5 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#141413] inline-flex items-center text-[14px] font-medium"
                     >
-                      <span>阅读开发随笔</span>
-                    </MagneticButton>
+                      浏览全部作品
+                    </a>
                   </div>
                 </div>
 
-                {/* 右 5 列：3D 雕塑交互热区（桌面端透明承接全屏 Canvas，小屏显示静态降级图） */}
-                <div className="lg:col-span-5 relative z-20">
-                  <div
-                    data-stage-hitbox="3d"
-                    className="hidden lg:flex h-[460px] w-full items-end justify-end pb-2 pr-2 cursor-grab active:cursor-grabbing"
-                    aria-label="3D 精密硬件可拖拽区域"
-                  >
-                    <span className="tabular-mono text-[11px] tracking-[0.08em] text-[#5C7469]">
-                      CNC-01 · 拖动旋转 / 向下滚动拆解
-                    </span>
+                {/* 右 5 列：单一 WebGL 3D 陶瓷雕塑舞台（按需动态加载，不阻塞首屏 LCP） */}
+                <div className="lg:col-span-5">
+                  <Global3DWrapper />
+                </div>
+              </div>
+
+              {/* 底部等宽工程参数条 */}
+              <div className="mt-14 pt-6 border-t border-[#e6dfd8] grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div>
+                  <div className="caption-upper text-[#6c6a64]">
+                    INSTALLER SIZE
                   </div>
-                  <div className="lg:hidden">
-                    <StaticSculptureFallback variant="hero" />
+                  <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
+                    4.2 MB
+                  </div>
+                </div>
+                <div>
+                  <div className="caption-upper text-[#6c6a64]">
+                    RESIDENT MEMORY
+                  </div>
+                  <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
+                    14 MB RAM
+                  </div>
+                </div>
+                <div>
+                  <div className="caption-upper text-[#6c6a64]">
+                    COMMAND LATENCY
+                  </div>
+                  <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
+                    &lt; 1 ms
+                  </div>
+                </div>
+                <div>
+                  <div className="caption-upper text-[#6c6a64]">
+                    DISTRIBUTION
+                  </div>
+                  <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
+                    GitHub Releases
                   </div>
                 </div>
               </div>
             </div>
+          </section>
 
-            {/* 首屏底部停靠：3 款作品极简瑞士索引条（带实体浅色底条防止滚动时 3D 穿插文字） */}
-            <div className="relative z-30 bg-[#F5F5F2]/92 backdrop-blur-xs border-t border-[#0A5D3A]/14">
-              <div className="wrap py-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-8">
-                  {products.slice(0, 3).map((product, index) => (
-                    <Link
+          {/* Band 2: 暖米色特性卡片组 (feature-card-cream #efe9de, 无阴影色块分区) */}
+          <section id="products" className="py-16 lg:py-24 bg-[#faf9f5]">
+            <div className="wrap space-y-11">
+              <div className="max-w-2xl space-y-3">
+                <div className="caption-upper text-[#6c6a64]">
+                  01 · PRODUCTS
+                </div>
+                <h2 className="display-lg text-[#141413]">
+                  少而精的自研软件矩阵
+                </h2>
+                <p className="text-[16px] leading-[1.55] text-[#3d3d3a]">
+                  不堆砌无关功能，不打包数百 MB
+                  的浏览器内核。每款工具都在后台安静待命，需要时毫秒响应。
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {products.map((product, idx) => {
+                  const status = STATUS_DOT[product.status]
+                  const colSpan =
+                    idx === 0 && products.length >= 3
+                      ? "lg:col-span-5"
+                      : idx === 1 && products.length >= 3
+                        ? "lg:col-span-4"
+                        : products.length >= 3
+                          ? "lg:col-span-3"
+                          : "lg:col-span-6"
+
+                  return (
+                    <article
                       key={product.id}
-                      href={`/products/${product.slug}`}
-                      className="group flex items-baseline justify-between gap-4 py-1"
+                      className={`${colSpan} rounded-[12px] bg-[#efe9de] hover:bg-[#e8e0d2] transition-colors p-8 flex flex-col justify-between gap-6 min-h-[280px]`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="tabular-mono text-[11px] text-[#5C7469]">
-                            0{index + 1}
-                          </span>
-                          <span className="text-[15px] font-bold tracking-[-0.02em] text-[#0A5D3A] group-hover:text-[#FF5A1E] transition-colors">
-                            {product.name}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-[#5C7469] truncate">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#141413]">
+                          <span
+                            className={`h-[7px] w-[7px] rounded-full ${status.colorClass}`}
+                          />
+                          <span>{status.label}</span>
+                        </span>
+                        <span className="tabular-mono text-xs text-[#6c6a64]">
+                          {product.latest_version || product.status}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <h3 className="display-sm text-[#141413]">
+                          {product.name}
+                        </h3>
+                        <p className="text-[14px] leading-[1.6] text-[#3d3d3a]">
                           {product.summary}
                         </p>
                       </div>
-                      <span className="tabular-mono text-[11px] font-semibold text-[#0A5D3A] shrink-0">
-                        {product.latest_version || product.status.toUpperCase()}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
+
+                      <div className="pt-4 border-t border-[#e6dfd8] flex items-center justify-between gap-2 tabular-mono text-xs text-[#6c6a64]">
+                        <span className="truncate">
+                          {product.platforms.join(" / ") || "Desktop"}
+                        </span>
+                        <Link
+                          href={`/products/${product.slug}`}
+                          className="editorial-link shrink-0"
+                        >
+                          详情 →
+                        </Link>
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             </div>
           </section>
 
-          {/* E5 速率感应亮黄跑马灯 */}
-          <VelocityMarquee />
-
-          {/* 02 全宽森林绿 3D 滚动拆解 + Bento 聚光区 */}
+          {/* Band 3: Supabase 风格悬浮软件真实 UI 窗口展示 (#f5f0e8 过渡带) */}
           <section
-            id="choreo"
-            className="relative min-h-[100svh] bg-[#0A5D3A] text-[#F5F5F2] py-20 lg:py-28 flex items-center dot-matrix-dark"
+            id="windows"
+            className="py-20 lg:py-24 bg-[#f5f0e8] border-y border-[#e6dfd8]"
           >
-            <div className="wrap relative z-20">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
-                {/* 左 6 列：3D 拆解停泊热区（桌面端由全屏 Canvas 运镜至此并拆解露出橘红核心） */}
-                <div className="lg:col-span-6 space-y-6">
-                  <div className="space-y-3">
-                    <span className="inline-block tabular-mono text-[11px] font-bold tracking-[0.1em] px-2.5 py-1 rounded bg-[#E1F45B] text-[#0A5D3A]">
-                      02 · ENGINEERING SPEC
-                    </span>
-                    <h2 className="text-[clamp(2rem,3.8vw,3rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F5F5F2]">
-                      去掉冗余壳层，
-                      <br />
-                      只留精密内核。
-                    </h2>
-                  </div>
-
-                  <div
-                    data-stage-hitbox="3d"
-                    className="hidden lg:flex h-[390px] w-full items-end pb-2 cursor-grab active:cursor-grabbing"
-                    aria-label="3D 拆解状态交互区域"
-                  >
-                    <span className="tabular-mono text-[11px] tracking-[0.08em] text-[#E1F45B] bg-[#063E26]/85 border border-[#E1F45B]/25 px-2.5 py-1 rounded">
-                      EXPLODED AXIS · CORE EXPOSED
-                    </span>
-                  </div>
-
-                  <div className="lg:hidden">
-                    <StaticSculptureFallback variant="choreo" />
-                  </div>
-                </div>
-
-                {/* 右 6 列：E4B 聚光发丝 + E3 点击共享形变 Bento 网格 */}
-                <div className="lg:col-span-6">
-                  <SpotlightBento />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 03 作品切换与实时微缩沙盒 */}
-          <section
-            id="sandbox"
-            className="relative z-20 bg-[#F5F5F2] py-20 lg:py-28 border-b border-[#0A5D3A]/14"
-          >
-            <div className="wrap space-y-10">
+            <div className="wrap space-y-11">
               <div className="max-w-2xl space-y-3">
-                <span className="tabular-mono text-xs font-bold uppercase tracking-[0.1em] text-[#FF5A1E]">
-                  03 · INTERACTIVE PLAYGROUND
-                </span>
-                <h2 className="text-[clamp(2rem,3.8vw,3rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#0A5D3A]">
-                  不靠空话，直接上手试。
+                <div className="caption-upper text-[#cc785c]">
+                  02 · PRODUCT CLARITY
+                </div>
+                <h2 className="display-lg text-[#141413]">
+                  让真实软件界面直接说话
                 </h2>
+                <p className="text-[16px] leading-[1.55] text-[#3d3d3a]">
+                  无需下载安装，直接在下方悬浮的 ZephBar
+                  真实窗口中输入命令，体验原生级别的零延迟交互与内存占用对比。
+                </p>
               </div>
 
               <ProductPlayground products={products} />
             </div>
           </section>
 
-          {/* 04 瑞士无框长文索引与动态随笔 */}
-          <section
-            id="writing"
-            className="relative z-20 bg-[#F5F5F2] py-20 lg:py-28"
-          >
-            <div className="wrap space-y-12">
+          {/* Band 4: 深炭黑技术架构与代码块卡 (product-mockup-dark) */}
+          <section id="architecture" className="py-20 lg:py-24 bg-[#faf9f5]">
+            <div className="wrap">
+              <ArchitectureCodeBand
+                onOpenPalette={() => setPaletteOpen(true)}
+                latestVersion={flagship?.latest_version || "v1.4.2"}
+              />
+            </div>
+          </section>
+
+          {/* Band 5: 文章与随笔 (奶油画布左排细线 + 暖米色右卡) */}
+          <section id="writing" className="pb-20 lg:pb-24 bg-[#faf9f5]">
+            <div className="wrap space-y-11">
               <div className="max-w-2xl space-y-3">
-                <span className="tabular-mono text-xs font-bold uppercase tracking-[0.1em] text-[#0A5D3A]">
-                  04 · WRITING &amp; LOGBOOK
-                </span>
-                <h2 className="text-[clamp(2rem,3.8vw,3rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#0A5D3A]">
-                  文章与工程随笔
-                </h2>
+                <div className="caption-upper text-[#6c6a64]">
+                  04 · WRITING &amp; JOURNAL
+                </div>
+                <h2 className="display-lg text-[#141413]">文章与开发随笔</h2>
               </div>
 
               <WritingSection
                 articles={articles}
                 notes={notes}
-                activePost={drawerPost}
-                onOpenPost={(post) => setDrawerPost(post)}
-                onClosePost={() => setDrawerPost(null)}
+                activePost={activePost}
+                onOpenPost={(post) => setActivePost(post)}
+                onClosePost={() => setActivePost(null)}
               />
+            </div>
+          </section>
+
+          {/* Band 6: 全幅陶土珊瑚红下载召唤带 (callout-band-coral #cc785c) */}
+          <section id="download" className="pb-20 bg-[#faf9f5]">
+            <div className="wrap">
+              <div className="rounded-[12px] bg-[#cc785c] text-white p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-7">
+                <div className="max-w-xl space-y-2.5">
+                  <div className="caption-upper text-white/80">
+                    DIRECT GITHUB RELEASES
+                  </div>
+                  <h2 className="display-sm text-white">
+                    下载即用，无中间站、无广告捆绑、无登录墙。
+                  </h2>
+                  <p className="text-[14px] leading-[1.6] text-white/90">
+                    所有软件安装包均直接托管于 GitHub
+                    Releases，附带完整更新日志与校验值。
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  {flagship?.download_url && (
+                    <a
+                      href={flagship.download_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press-btn h-10 px-5 rounded-[8px] bg-[#faf9f5] hover:bg-white text-[#141413] inline-flex items-center gap-1.5 text-[14px] font-medium"
+                    >
+                      <span>
+                        下载 {flagship.name} {flagship.latest_version}
+                      </span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  <a
+                    href={githubProfileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press-btn h-10 px-5 rounded-[8px] border border-white/45 hover:bg-white/10 text-white inline-flex items-center text-[14px] font-medium"
+                  >
+                    浏览 GitHub 仓库
+                  </a>
+                </div>
+              </div>
             </div>
           </section>
         </main>
 
+        {/* Band 7: 暖炭黑页脚 (footer-dark) */}
         <MonumentalFooter profile={profile} products={products} />
 
-        {/* 0ms 瞬开快捷命令面板 */}
+        {/* 0ms 瞬开奶油指令面板 */}
         <CommandPalette
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
           products={products}
           posts={posts}
-          onSelectPost={(post) => setDrawerPost(post)}
+          onSelectPost={(post) => setActivePost(post)}
         />
       </div>
     </LenisProvider>
