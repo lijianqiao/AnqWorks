@@ -9,6 +9,7 @@
 "use client"
 
 import Link from "next/link"
+import { BrandLogo } from "./brand-logo"
 
 interface TranslucentNavProps {
   onOpenPalette?: () => void
@@ -30,10 +31,7 @@ export function TranslucentNav({
           href="/"
           className="inline-flex items-center gap-2.5 text-[#141413] text-[16px] font-medium tracking-[-0.02em] shrink-0"
         >
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full bg-[#cc785c]"
-          />
+          <BrandLogo size={26} variant="dark" />
           <span>AnqWorks</span>
         </Link>
 

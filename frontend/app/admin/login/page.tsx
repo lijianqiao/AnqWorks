@@ -2,6 +2,7 @@
  * 单人管理后台登录页（/admin/login，同步 DESIGN.md v2.0.0 暖奶油 × 暖炭黑 × 陶土珊瑚红视觉）
  */
 import Link from "next/link"
+import { BrandLogo } from "@/components/layout/brand-logo"
 
 export const metadata = {
   title: "管理员登录",
@@ -16,7 +17,7 @@ export default function AdminLoginPage() {
             href="/"
             className="inline-flex items-center gap-2.5 text-[#141413] font-medium tracking-[-0.02em]"
           >
-            <span className="h-2.5 w-2.5 rounded-full bg-[#cc785c]" />
+            <BrandLogo size={28} variant="dark" />
             <span>AnqWorks</span>
           </Link>
           <span className="px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#141413] tabular-mono text-[11px] font-medium">

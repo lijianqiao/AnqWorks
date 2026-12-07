@@ -133,30 +133,30 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                 </div>
               </div>
 
-              {/* 底部等宽工程参数条 */}
+              {/* 底部等宽工程参数条（对齐 ZephBar 实测基线） */}
               <div className="mt-14 pt-6 border-t border-[#e6dfd8] grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div>
                   <div className="caption-upper text-[#6c6a64]">
-                    INSTALLER SIZE
+                    SINGLE BINARY
                   </div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    4.2 MB
+                    ~2.5 MB
                   </div>
                 </div>
                 <div>
                   <div className="caption-upper text-[#6c6a64]">
-                    RESIDENT MEMORY
+                    IDLE MEMORY
                   </div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    14 MB RAM
+                    ≤ 17 MB RAM
                   </div>
                 </div>
                 <div>
                   <div className="caption-upper text-[#6c6a64]">
-                    COMMAND LATENCY
+                    WAKE LATENCY
                   </div>
                   <div className="mt-1.5 tabular-mono text-[15px] text-[#141413]">
-                    &lt; 1 ms
+                    ≤ 16 ms
                   </div>
                 </div>
                 <div>
@@ -191,18 +191,24 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                 {products.map((product, idx) => {
                   const status = STATUS_DOT[product.status]
                   const colSpan =
-                    idx === 0 && products.length >= 3
-                      ? "lg:col-span-5"
-                      : idx === 1 && products.length >= 3
-                        ? "lg:col-span-4"
-                        : products.length >= 3
-                          ? "lg:col-span-3"
+                    products.length === 5
+                      ? idx < 2
+                        ? "lg:col-span-6"
+                        : "lg:col-span-4"
+                      : products.length === 4
+                        ? "lg:col-span-6"
+                        : products.length === 3
+                          ? idx === 0
+                            ? "lg:col-span-5"
+                            : idx === 1
+                              ? "lg:col-span-4"
+                              : "lg:col-span-3"
                           : "lg:col-span-6"
 
                   return (
                     <article
                       key={product.id}
-                      className={`${colSpan} rounded-[12px] bg-[#efe9de] hover:bg-[#e8e0d2] transition-colors p-8 flex flex-col justify-between gap-6 min-h-[280px]`}
+                      className={`${colSpan} rounded-[12px] bg-[#efe9de] hover:bg-[#e8e0d2] transition-colors p-8 flex flex-col justify-between gap-6 min-h-[272px]`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#141413]">
@@ -225,16 +231,28 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#e6dfd8] flex items-center justify-between gap-2 tabular-mono text-xs text-[#6c6a64]">
+                      <div className="pt-4 border-t border-[#e6dfd8] flex items-center justify-between gap-3 tabular-mono text-xs text-[#6c6a64]">
                         <span className="truncate">
-                          {product.platforms.join(" / ") || "Desktop"}
+                          {product.platforms.join(" · ") || "Open Source"}
                         </span>
-                        <Link
-                          href={`/products/${product.slug}`}
-                          className="editorial-link shrink-0"
-                        >
-                          详情 →
-                        </Link>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {product.github_repo && (
+                            <a
+                              href={`https://github.com/${product.github_repo}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:text-[#141413] transition-colors"
+                            >
+                              GitHub ↗
+                            </a>
+                          )}
+                          <Link
+                            href={`/products/${product.slug}`}
+                            className="editorial-link"
+                          >
+                            详情 →
+                          </Link>
+                        </div>
                       </div>
                     </article>
                   )
@@ -271,7 +289,7 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
             <div className="wrap">
               <ArchitectureCodeBand
                 onOpenPalette={() => setPaletteOpen(true)}
-                latestVersion={flagship?.latest_version || "v1.4.2"}
+                latestVersion={flagship?.latest_version || "v0.2.4"}
               />
             </div>
           </section>

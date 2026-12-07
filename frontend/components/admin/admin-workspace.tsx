@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
 import { MarkdownView } from "@/components/content/markdown-view"
+import { BrandLogo } from "@/components/layout/brand-logo"
 import {
   ApiError,
   createAdminPost,
@@ -450,9 +451,9 @@ export function AdminWorkspace() {
           <div className="flex items-center justify-between">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 font-medium text-sm tracking-tight"
+              className="inline-flex items-center gap-2.5 font-medium text-sm tracking-tight"
             >
-              <span className="h-2 w-2 rounded-full bg-[#cc785c]" />
+              <BrandLogo size={24} variant="light" />
               <span>AnqWorks</span>
             </Link>
             <span className="px-2 py-0.5 rounded-full bg-[#252320] text-[#faf9f5] border border-[#2e2c28] tabular-mono text-[10px]">

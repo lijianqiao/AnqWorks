@@ -6,6 +6,7 @@
  */
 import Link from "next/link"
 import type { Product, SiteProfile } from "@/lib/types"
+import { BrandLogo } from "./brand-logo"
 
 interface MonumentalFooterProps {
   profile: SiteProfile
@@ -18,11 +19,8 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
       <div className="wrap">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#2e2c28]">
           <div className="md:col-span-6 space-y-3.5 max-w-md">
-            <div className="inline-flex items-center gap-2.5 text-[#faf9f5] font-serif text-[26px] font-normal tracking-[-0.02em]">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-[#cc785c]"
-              />
+            <div className="inline-flex items-center gap-3 text-[#faf9f5] font-serif text-[26px] font-normal tracking-[-0.02em]">
+              <BrandLogo size={28} variant="light" />
               <span>AnqWorks</span>
             </div>
             <p className="text-[14px] leading-[1.6] text-[#a09d96]">

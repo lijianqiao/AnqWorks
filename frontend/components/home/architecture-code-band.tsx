@@ -85,23 +85,21 @@ export function ArchitectureCodeBand({
             {tab === "release" && (
               <code>
                 <span className="text-[#8e8b82]">
-                  # ZephBar {latestVersion} — GitHub Releases
+                  # ZephBar（闪念）{latestVersion} — GitHub Releases
                 </span>
                 {"\n"}
-                <span className="text-[#cc785c]">## Highlights</span>
-                {"\n"}- 托盘常驻内存压降至{" "}
-                <span className="text-[#e8e0d2]">14.0 MB RAM</span>
-                {"\n"}- 音频设备切换接入原生系统事件，响应{" "}
-                <span className="text-[#e8e0d2]">&lt; 1 ms</span>
-                {"\n"}- 内置本地开发端口巡检 (:3000 / :8080 / :5432)
+                <span className="text-[#cc785c]">## Measured Baseline</span>
+                {"\n"}- 单文件体积：
+                <span className="text-[#e8e0d2]">~2.5 MB</span>（Rust + Win32 / Direct2D，零 Electron）
+                {"\n"}- 后台静默内存：
+                <span className="text-[#e8e0d2]">≤ 17 MB RAM</span> · 0.0% CPU
+                {"\n"}- 300 万节点全盘检索：
+                <span className="text-[#e8e0d2]">10–12 ms</span>（SIMD + mmap）
                 {"\n\n"}
-                <span className="text-[#cc785c]">## Checksums (SHA-256)</span>
+                <span className="text-[#cc785c]">## Verified Distribution</span>
                 {"\n"}
-                <span className="text-[#8e8b82]">9f4c2a8b...e81b</span>{" "}
-                ZephBar_arm64.dmg (4.2 MB)
-                {"\n"}
-                <span className="text-[#8e8b82]">3a8d109c...77c4</span>{" "}
-                ZephBar_x64.exe (4.6 MB)
+                <span className="text-[#8e8b82]">HEAD 302 + SHA256SUMS.txt</span>{" "}
+                lijianqiao/ZephBar
               </code>
             )}
 
