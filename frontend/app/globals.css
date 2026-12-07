@@ -3,9 +3,18 @@
 @import "shadcn/tailwind.css";
 
 @theme inline {
-  --font-heading: var(--font-geist), var(--font-noto-sc), sans-serif;
-  --font-sans: var(--font-geist), var(--font-noto-sc), sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif:
+    "Tiempos Headline", var(--font-cormorant), var(--font-noto-serif-sc),
+    Georgia, serif;
+  --font-heading:
+    "Tiempos Headline", var(--font-cormorant), var(--font-noto-serif-sc),
+    Georgia, serif;
+  --font-sans:
+    var(--font-inter), -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -24,65 +33,90 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
-/* Light Precision Studio Tokens (Micro-Warm Ceramic Off-White + Forest Green + Signal Orange + Acid Yellow) */
+/* ============================================================================
+   AnqWorks Editorial Precision System v2.0.0 (严格对齐 frontend/DESIGN.md)
+   三元色律：暖奶油纸白 (#faf9f5) + 暖炭黑 (#181715) + 单一陶土珊瑚红 (#cc785c)
+   ============================================================================ */
 :root {
-  --bg-canvas: #f5f5f2;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eaeae4;
-  --brand-forest: #0a5d3a;
-  --brand-forest-deep: #063e26;
-  --ink-body: #234235;
-  --ink-muted: #5c7469;
-  --border-hairline: rgba(10, 93, 58, 0.14);
-  --border-strong: rgba(10, 93, 58, 0.28);
-  --accent-orange: #ff5a1e;
-  --accent-orange-hover: #e5480e;
-  --accent-yellow: #e1f45b;
-  --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* 1. Surfaces */
+  --canvas: #faf9f5;
+  --surface-soft: #f5f0e8;
+  --surface-card: #efe9de;
+  --surface-cream-strong: #e8e0d2;
+  --surface-dark: #181715;
+  --surface-dark-elevated: #252320;
+  --surface-dark-soft: #1f1e1b;
 
-  /* shadcn/ui semantic bridge */
-  --background: #f5f5f2;
-  --foreground: #0a5d3a;
-  --card: #ffffff;
-  --card-foreground: #0a5d3a;
-  --popover: #ffffff;
-  --popover-foreground: #0a5d3a;
-  --primary: #0a5d3a;
-  --primary-foreground: #f5f5f2;
-  --secondary: #eaeae4;
-  --secondary-foreground: #0a5d3a;
-  --muted: #eaeae4;
-  --muted-foreground: #5c7469;
-  --accent: #e1f45b;
-  --accent-foreground: #0a5d3a;
-  --destructive: #ff5a1e;
-  --border: rgba(10, 93, 58, 0.14);
-  --input: rgba(10, 93, 58, 0.2);
-  --ring: #ff5a1e;
-  --radius: 0.5rem;
+  /* 2. Single Chromatic Voltage */
+  --brand-coral: #cc785c;
+  --brand-coral-active: #a9583e;
+  --brand-coral-disabled: #e6dfd8;
+  --on-coral: #ffffff;
+
+  /* 3. Ink */
+  --ink: #141413;
+  --body-strong: #252523;
+  --body-ink: #3d3d3a;
+  --muted-ink: #6c6a64;
+  --muted-soft: #8e8b82;
+  --on-dark: #faf9f5;
+  --on-dark-soft: #a09d96;
+
+  /* 4. Hairlines */
+  --hairline: #e6dfd8;
+  --hairline-soft: #ebe6df;
+  --hairline-dark: #2e2c28;
+
+  /* 5. Semantic Status Dots Only */
+  --status-success: #24b47e;
+  --status-warning: #d4a017;
+  --status-error: #c64545;
+
+  /* Motion */
+  --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* shadcn/ui Semantic Bridge */
+  --background: #faf9f5;
+  --foreground: #141413;
+  --card: #efe9de;
+  --card-foreground: #141413;
+  --popover: #faf9f5;
+  --popover-foreground: #141413;
+  --primary: #cc785c;
+  --primary-foreground: #ffffff;
+  --secondary: #efe9de;
+  --secondary-foreground: #141413;
+  --muted: #f5f0e8;
+  --muted-foreground: #6c6a64;
+  --accent: #e8e0d2;
+  --accent-foreground: #141413;
+  --destructive: #c64545;
+  --border: #e6dfd8;
+  --input: #e6dfd8;
+  --ring: #cc785c;
+  --radius: 8px;
 }
 
 @layer base {
   * {
     box-sizing: border-box;
-    border-color: var(--border-hairline);
+    border-color: var(--hairline);
   }
   html {
-    background-color: var(--bg-canvas);
-    color: var(--brand-forest);
+    background-color: var(--canvas);
+    color: var(--ink);
     scroll-behavior: auto;
   }
   body {
     margin: 0;
-    background-color: var(--bg-canvas);
-    color: var(--brand-forest);
+    background-color: var(--canvas);
+    color: var(--ink);
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -92,172 +126,138 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--accent-orange);
+    outline: 2px solid var(--brand-coral);
     outline-offset: 2px;
   }
 }
 
-/* 等边距内容容器：导航、各屏内容与页脚严格对齐同一左右边线 */
+/* 等边距主容器（最大宽度 1200px） */
 .wrap {
-  width: min(100% - 48px, 1280px);
+  width: min(100% - 40px, 1200px);
   margin-inline: auto;
 }
 @media (min-width: 1024px) {
   .wrap {
-    width: min(100% - 128px, 1280px);
+    width: min(100% - 88px, 1200px);
   }
+}
+
+/* 展示级刊物衬线排印（严格锁定 font-weight: 400 + 负字距） */
+.display-xl {
+  font-family: var(--font-serif);
+  font-size: clamp(2.75rem, 5.2vw, 4rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+}
+.display-lg {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 3.8vw, 3rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+.display-md {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+.display-sm {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 2.2vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+
+.caption-upper {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
 .tabular-mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* 零耗电低密度几何点阵（替代重型全屏粒子） */
-.dot-matrix-light {
-  background-image: radial-gradient(
-    rgba(10, 93, 58, 0.14) 1px,
-    transparent 1px
-  );
-  background-size: 28px 28px;
-}
-
-.dot-matrix-dark {
-  background-image: radial-gradient(
-    rgba(225, 244, 91, 0.14) 1px,
-    transparent 1px
-  );
-  background-size: 26px 26px;
-}
-
-/* 半透明毛玻璃顶栏（apple-design §12） */
+/* 奶油毛玻璃顶栏（top-nav） */
 .nav-chrome {
-  background: rgba(245, 245, 242, 0.84);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-bottom: 1px solid var(--border-hairline);
+  background: rgba(250, 249, 245, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hairline-soft);
 }
 
-/* 悬停绘制 1px 下划线（motion.md） */
-.u-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* 珊瑚红内联链接 */
+.editorial-link {
+  color: var(--brand-coral);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(204, 120, 92, 0.45);
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
 }
-.u-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  height: 1.5px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 180ms var(--expo-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .u-link:hover::after {
-    transform: scaleX(1);
-    transform-origin: left center;
-  }
+.editorial-link:hover {
+  color: var(--brand-coral-active);
+  text-decoration-color: var(--brand-coral-active);
 }
 
-/* 按压即时反馈（apple-design §1） */
+/* 克制按压反馈 */
 .press-btn {
   transition:
-    transform 100ms var(--expo-out),
-    background-color 160ms ease,
-    border-color 160ms ease;
+    transform 90ms var(--expo-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 .press-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
-/* Bento 聚光灯发丝边框（纯 CSS --mx / --my，零 React 重渲染） */
-.spotlight-card {
-  position: relative;
-  border-radius: 16px;
-  background: rgba(6, 62, 38, 0.74);
-  border: 1px solid rgba(245, 245, 242, 0.13);
-  overflow: hidden;
-  transition: transform 200ms var(--expo-out);
-}
-.spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: radial-gradient(
-    260px circle at var(--mx, -400px) var(--my, -400px),
-    rgba(225, 244, 91, 0.95),
-    rgba(255, 90, 30, 0.45) 45%,
-    transparent 75%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: var(--spot-op, 0);
-  transition: opacity 220ms ease;
-}
-.spotlight-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    240px circle at var(--mx, -400px) var(--my, -400px),
-    rgba(225, 244, 91, 0.11),
-    transparent 70%
-  );
-  pointer-events: none;
-  opacity: var(--spot-op, 0);
-  transition: opacity 220ms ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .spotlight-card:hover {
-    transform: translateY(-2px);
-  }
+/* Supabase 风格悬浮桌面软件窗（纯白仅允许用于此组件内部） */
+.product-ui-window {
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.06);
 }
 
-/* 沙盒内存对比滑块 */
-input[type="range"].anq-slider {
+/* 暖色内存对比滑块 */
+input[type="range"].warm-range {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(10, 93, 58, 0.16);
-  height: 6px;
+  background: var(--surface-card);
+  height: 5px;
   border-radius: 999px;
 }
-input[type="range"].anq-slider::-webkit-slider-thumb {
+input[type="range"].warm-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
-  background: var(--accent-orange);
+  background: var(--brand-coral);
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(255, 90, 30, 0.45);
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.22);
   cursor: pointer;
 }
 
-/* 系统减少动态效果降级（apple-design §14 + animate §7） */
+/* 减少动态与透明降级 */
 @media (prefers-reduced-motion: reduce) {
-  .spotlight-card::before,
-  .spotlight-card::after {
-    display: none;
-  }
-  .press-btn,
-  .u-link::after {
+  .press-btn {
     transition: opacity 150ms ease !important;
     transform: none !important;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .nav-chrome {
-    background: var(--bg-canvas);
+    background: var(--canvas);
     backdrop-filter: none;
   }
 }
