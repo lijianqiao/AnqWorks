@@ -1,3 +1,6 @@
+/**
+ * 单人管理后台登录页（/admin/login，同步 DESIGN.md v2.0.0 暖奶油 × 暖炭黑 × 陶土珊瑚红视觉）
+ */
 import Link from "next/link"
 
 export const metadata = {
@@ -6,35 +9,31 @@ export const metadata = {
 
 export default function AdminLoginPage() {
   return (
-    <main className="min-h-screen bg-[#F5F5F2] dot-matrix-light flex items-center justify-center px-6">
-      <div className="w-full max-w-md rounded-2xl bg-white border border-[#0A5D3A]/15 p-8 sm:p-10 space-y-8 shadow-[0_24px_60px_-28px_rgba(10,93,58,0.22)]">
+    <main className="min-h-screen bg-[#faf9f5] flex items-center justify-center px-6">
+      <div className="w-full max-w-md rounded-[16px] bg-white border border-[#e6dfd8] p-8 sm:p-10 space-y-8 shadow-[0_20px_48px_rgba(20,20,19,0.08)]">
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-[#0A5D3A] font-semibold tracking-[-0.02em]"
+            className="inline-flex items-center gap-2.5 text-[#141413] font-medium tracking-[-0.02em]"
           >
-            <span className="w-6 h-6 rounded-[5px] bg-[#0A5D3A] flex items-center justify-center">
-              <span className="w-2 h-2 rounded-full bg-[#FF5A1E]" />
-            </span>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#cc785c]" />
             <span>AnqWorks</span>
           </Link>
-          <span className="px-2 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A] tabular-mono text-[11px] font-bold">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#141413] tabular-mono text-[11px] font-medium">
             ADMIN
           </span>
         </div>
 
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#0A5D3A]">
-            单人站点管理后台
-          </h1>
-          <p className="text-sm text-[#5C7469] leading-relaxed">
+        <div className="space-y-2.5">
+          <h1 className="display-sm text-[#141413]">单人站点管理后台</h1>
+          <p className="text-sm text-[#6c6a64] leading-relaxed">
             仅限预设 GitHub ID 白名单账号登录，校验通过后签发 HttpOnly 会话。
           </p>
         </div>
 
         <a
           href="/api/v1/auth/github"
-          className="press-btn w-full py-3 px-5 rounded-lg bg-[#0A5D3A] text-[#F5F5F2] hover:bg-[#063E26] text-sm font-medium flex items-center justify-center gap-2.5"
+          className="press-btn w-full h-11 px-5 rounded-[8px] bg-[#181715] text-[#faf9f5] hover:bg-[#252320] text-sm font-medium flex items-center justify-center gap-2.5"
         >
           <svg
             width="18"
@@ -48,8 +47,8 @@ export default function AdminLoginPage() {
           <span>使用 GitHub 账号登录</span>
         </a>
 
-        <div className="pt-4 border-t border-[#0A5D3A]/12 flex items-center justify-between text-xs text-[#5C7469]">
-          <Link href="/" className="u-link text-[#0A5D3A]">
+        <div className="pt-4 border-t border-[#e6dfd8] flex items-center justify-between text-xs text-[#6c6a64]">
+          <Link href="/" className="editorial-link">
             ← 返回前台首页
           </Link>
           <span className="tabular-mono">OAUTH 2.0</span>

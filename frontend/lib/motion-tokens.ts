@@ -14,6 +14,3 @@ export const SPRING_PRECISION = {
   damping: 32,
   mass: 0.8,
 }
-
-/** 兼容过渡别名（后续组件重构完毕后移除） */
-export const SPRING_SNAPPY = SPRING_PRECISION

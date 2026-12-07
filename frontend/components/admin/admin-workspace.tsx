@@ -431,7 +431,7 @@ export function AdminWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F2] flex items-center justify-center tabular-mono text-xs text-[#5C7469]">
+      <div className="min-h-screen bg-[#faf9f5] flex items-center justify-center tabular-mono text-xs text-[#6c6a64]">
         VERIFYING ADMIN SESSION...
       </div>
     )
@@ -443,15 +443,19 @@ export function AdminWorkspace() {
     postFilter === "all" ? posts : posts.filter((p) => p.kind === postFilter)
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F5F5F2] text-[#0A5D3A]">
-      {/* 左栏：深森林绿极简侧栏 */}
-      <aside className="lg:col-span-2 bg-[#0A5D3A] text-[#F5F5F2] p-6 flex flex-col justify-between gap-8">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#faf9f5] text-[#141413]">
+      {/* 左栏：暖炭黑极简侧栏 */}
+      <aside className="lg:col-span-2 bg-[#181715] text-[#faf9f5] p-6 flex flex-col justify-between gap-8 border-r border-[#2e2c28]">
         <div className="space-y-8">
           <div className="flex items-center justify-between">
-            <Link href="/" className="font-semibold text-sm tracking-tight">
-              AnqWorks
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 font-medium text-sm tracking-tight"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#cc785c]" />
+              <span>AnqWorks</span>
             </Link>
-            <span className="px-1.5 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A] tabular-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-[#252320] text-[#faf9f5] border border-[#2e2c28] tabular-mono text-[10px]">
               ADMIN
             </span>
           </div>
@@ -467,44 +471,53 @@ export function AdminWorkspace() {
               <button
                 key={key}
                 onClick={() => setTab(key)}
-                className={`w-full px-3 py-2 rounded-md text-left flex items-center justify-between text-sm ${
+                className={`w-full px-3 py-2 rounded-[8px] text-left flex items-center justify-between text-sm transition-colors ${
                   tab === key
-                    ? "bg-[#E1F45B] text-[#0A5D3A] font-semibold"
-                    : "text-white/80 hover:bg-white/10"
+                    ? "bg-[#252320] text-[#faf9f5] font-medium border border-[#2e2c28]"
+                    : "text-[#a09d96] hover:bg-[#252320]/60 hover:text-[#faf9f5]"
                 }`}
               >
-                <span>{label}</span>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      tab === key ? "bg-[#cc785c]" : "bg-transparent"
+                    }`}
+                  />
+                  <span>{label}</span>
+                </span>
                 <span className="tabular-mono text-xs opacity-75">{count}</span>
               </button>
             ))}
           </nav>
         </div>
 
-        <div className="space-y-3 pt-4 border-t border-white/15 text-xs">
-          <div className="flex items-center gap-2 tabular-mono text-[#E1F45B]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E1F45B]" />
+        <div className="space-y-3 pt-4 border-t border-[#2e2c28] text-xs">
+          <div className="flex items-center gap-2 tabular-mono text-[#faf9f5]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#24b47e]" />
             <span>@{auth.login}</span>
           </div>
-          <div className="flex items-center justify-between text-white/75">
-            <Link href="/" className="hover:text-[#E1F45B]">
+          <div className="flex items-center justify-between text-[#a09d96]">
+            <Link href="/" className="hover:text-[#faf9f5]">
               前台 ↗
             </Link>
-            <button onClick={handleLogout} className="hover:text-[#FF5A1E]">
+            <button onClick={handleLogout} className="hover:text-[#cc785c]">
               退出
             </button>
           </div>
         </div>
       </aside>
 
-      {/* 中栏：内容列表 + 苹果备忘录式快捷发随笔 */}
-      <section className="lg:col-span-4 border-r border-[#0A5D3A]/14 p-6 flex flex-col justify-between gap-6">
+      {/* 中栏：暖米色内容列表 + 快捷发随笔 */}
+      <section className="lg:col-span-4 bg-[#f5f0e8] border-r border-[#e6dfd8] p-6 flex flex-col justify-between gap-6">
         <div className="space-y-5">
           {tab === "products" && (
             <>
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-lg font-bold">作品与版本</h1>
-                  <p className="tabular-mono text-[11px] text-[#5C7469]">
+                  <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                    作品与版本
+                  </h1>
+                  <p className="tabular-mono text-[11px] text-[#6c6a64]">
                     {products.length} ITEMS
                   </p>
                 </div>
@@ -514,45 +527,45 @@ export function AdminWorkspace() {
                     setProductForm(EMPTY_PRODUCT_FORM)
                     setReleases([])
                   }}
-                  className="press-btn px-3 py-1.5 rounded-md bg-[#0A5D3A] text-white text-xs"
+                  className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
                 >
                   + 新建作品
                 </button>
               </div>
-              <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12">
+              <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
                 {products.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => selectProduct(p)}
-                    className={`w-full text-left py-3.5 px-3 flex items-center justify-between gap-3 ${
+                    className={`w-full text-left py-3.5 px-3 flex items-center justify-between gap-3 transition-colors ${
                       selectedProductId === p.id
-                        ? "bg-[#E1F45B]/55 rounded-lg"
-                        : "hover:bg-[#0A5D3A]/5"
+                        ? "bg-[#e8e0d2] rounded-[8px]"
+                        : "hover:bg-[#efe9de]"
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm truncate">
+                        <span className="font-medium text-sm truncate">
                           {p.name}
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded tabular-mono text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full tabular-mono text-[10px] font-medium ${
                             p.status === "published"
-                              ? "bg-[#E1F45B] text-[#0A5D3A]"
+                              ? "bg-[#faf9f5] text-[#141413] border border-[#e6dfd8]"
                               : p.status === "beta"
-                                ? "bg-[#FF5A1E] text-white"
-                                : "bg-[#EAEAE4] text-[#5C7469]"
+                                ? "bg-[#cc785c] text-white"
+                                : "bg-[#efe9de] text-[#6c6a64]"
                           }`}
                         >
                           {p.latest_version || p.status.toUpperCase()}
                         </span>
                       </div>
-                      <div className="tabular-mono text-[11px] text-[#5C7469] truncate">
+                      <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
                         /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
                         {p.release_count} 版本
                       </div>
                     </div>
-                    <span className="tabular-mono text-xs text-[#5C7469]">
+                    <span className="tabular-mono text-xs text-[#6c6a64]">
                       →
                     </span>
                   </button>
@@ -565,16 +578,18 @@ export function AdminWorkspace() {
             <>
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-lg font-bold">文章与随笔</h1>
-                  <div className="flex gap-2 pt-1 text-xs">
+                  <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                    文章与随笔
+                  </h1>
+                  <div className="flex gap-2 pt-1.5 text-xs">
                     {(["all", "article", "note"] as const).map((f) => (
                       <button
                         key={f}
                         onClick={() => setPostFilter(f)}
-                        className={`px-2 py-0.5 rounded tabular-mono ${
+                        className={`px-2.5 py-0.5 rounded-full tabular-mono ${
                           postFilter === f
-                            ? "bg-[#E1F45B] text-[#0A5D3A] font-bold"
-                            : "text-[#5C7469]"
+                            ? "bg-[#181715] text-[#faf9f5]"
+                            : "text-[#6c6a64] hover:text-[#141413]"
                         }`}
                       >
                         {f === "all" ? "全部" : f === "article" ? "长文" : "随笔"}
@@ -587,34 +602,34 @@ export function AdminWorkspace() {
                     setSelectedPostId(null)
                     setPostForm(EMPTY_POST_FORM)
                   }}
-                  className="press-btn px-3 py-1.5 rounded-md bg-[#0A5D3A] text-white text-xs"
+                  className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
                 >
                   + 新建
                 </button>
               </div>
-              <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12 max-h-[420px] overflow-y-auto">
+              <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8] max-h-[420px] overflow-y-auto">
                 {filteredPosts.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => selectPost(p)}
-                    className={`w-full text-left py-3.5 px-3 space-y-1 ${
+                    className={`w-full text-left py-3.5 px-3 space-y-1 transition-colors ${
                       selectedPostId === p.id
-                        ? "bg-[#E1F45B]/55 rounded-lg"
-                        : "hover:bg-[#0A5D3A]/5"
+                        ? "bg-[#e8e0d2] rounded-[8px]"
+                        : "hover:bg-[#efe9de]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm truncate">
+                      <span className="font-medium text-sm truncate">
                         {p.title}
                       </span>
-                      <span className="tabular-mono text-[10px] text-[#5C7469] shrink-0">
+                      <span className="tabular-mono text-[10px] text-[#6c6a64] shrink-0">
                         {p.kind === "article" ? "长文" : "随笔"}
                       </span>
                     </div>
-                    <div className="tabular-mono text-[11px] text-[#5C7469] flex gap-2">
+                    <div className="tabular-mono text-[11px] text-[#6c6a64] flex gap-2">
                       <span>{p.is_published ? "已发布" : "草稿"}</span>
                       {p.is_pinned && (
-                        <span className="text-[#FF5A1E] font-bold">置顶</span>
+                        <span className="text-[#cc785c] font-medium">置顶</span>
                       )}
                     </div>
                   </button>
@@ -625,8 +640,10 @@ export function AdminWorkspace() {
 
           {tab === "profile" && (
             <div className="space-y-2">
-              <h1 className="text-lg font-bold">站点与个人资料</h1>
-              <p className="text-xs text-[#5C7469] leading-relaxed">
+              <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                站点与个人资料
+              </h1>
+              <p className="text-xs text-[#6c6a64] leading-relaxed">
                 修改右侧个人简介、状态标语和外链后点保存，前台首页与页脚立即同步更新。
               </p>
             </div>
@@ -634,8 +651,8 @@ export function AdminWorkspace() {
         </div>
 
         {/* 底部常驻：随手发一条随笔 */}
-        <div className="pt-4 border-t border-[#0A5D3A]/14 space-y-2.5">
-          <div className="tabular-mono text-[11px] text-[#5C7469]">
+        <div className="pt-4 border-t border-[#e6dfd8] space-y-2.5">
+          <div className="tabular-mono caption-upper text-[#6c6a64]">
             QUICK NOTE · 随手发一条随笔
           </div>
           <textarea
@@ -643,19 +660,19 @@ export function AdminWorkspace() {
             value={quickNote}
             onChange={(e) => setQuickNote(e.target.value)}
             placeholder="记一句此刻的开发想法，点发布立即上首页…"
-            className="w-full rounded-lg bg-white border border-[#0A5D3A]/18 p-3 text-sm text-[#0A5D3A] focus:outline-none"
+            className="w-full rounded-[8px] bg-white border border-[#e6dfd8] p-3 text-sm text-[#141413] placeholder:text-[#8e8b82] focus:outline-none focus:border-[#cc785c]"
           />
           <div className="flex items-center justify-between gap-2">
             <input
               value={quickTag}
               onChange={(e) => setQuickTag(e.target.value)}
               placeholder="标签，逗号分隔"
-              className="w-36 px-2.5 py-1 rounded bg-white border border-[#0A5D3A]/15 tabular-mono text-xs"
+              className="w-36 px-2.5 py-1.5 rounded-[8px] bg-white border border-[#e6dfd8] tabular-mono text-xs text-[#141413]"
             />
             <button
               disabled={busy || !quickNote.trim()}
               onClick={handleQuickNotePublish}
-              className="press-btn px-4 py-1.5 rounded-md bg-[#FF5A1E] text-white text-xs font-medium disabled:opacity-50"
+              className="press-btn px-4 py-1.5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white text-xs font-medium disabled:opacity-50"
             >
               发布随笔
             </button>
@@ -667,8 +684,8 @@ export function AdminWorkspace() {
       <section className="lg:col-span-6 bg-white p-6 sm:p-10 overflow-y-auto">
         {tab === "products" && (
           <div className="max-w-2xl space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#0A5D3A]/12">
-              <h2 className="text-lg font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e6dfd8]">
+              <h2 className="font-serif text-2xl font-normal text-[#141413]">
                 {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
               </h2>
               <div className="flex items-center gap-2">
@@ -676,14 +693,14 @@ export function AdminWorkspace() {
                   <button
                     disabled={busy}
                     onClick={handleSyncGithub}
-                    className="press-btn px-3 py-1.5 rounded-md bg-[#E1F45B] text-[#0A5D3A] text-xs font-semibold disabled:opacity-50"
+                    className="press-btn px-3 py-1.5 rounded-[8px] bg-[#efe9de] hover:bg-[#e8e0d2] text-[#141413] text-xs font-medium disabled:opacity-50"
                   >
                     一键同步 GitHub Releases
                   </button>
                 )}
                 <button
                   onClick={() => setPreviewProductMd((v) => !v)}
-                  className="px-2.5 py-1.5 rounded-md bg-[#F5F5F2] text-xs text-[#0A5D3A]"
+                  className="px-2.5 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-xs text-[#141413]"
                 >
                   {previewProductMd ? "返回编辑" : "预览 MD"}
                 </button>
@@ -692,28 +709,28 @@ export function AdminWorkspace() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">名称</span>
+                <span className="text-xs text-[#6c6a64]">名称</span>
                 <input
                   value={productForm.name}
                   onChange={(e) =>
                     setProductForm({ ...productForm, name: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">URL Slug</span>
+                <span className="text-xs text-[#6c6a64]">URL Slug</span>
                 <input
                   value={productForm.slug}
                   onChange={(e) =>
                     setProductForm({ ...productForm, slug: e.target.value })
                   }
                   placeholder="zephbar"
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm tabular-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">状态</span>
+                <span className="text-xs text-[#6c6a64]">状态</span>
                 <select
                   value={productForm.status}
                   onChange={(e) =>
@@ -722,7 +739,7 @@ export function AdminWorkspace() {
                       status: e.target.value as ProductStatus,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 >
                   <option value="published">已发布 (published)</option>
                   <option value="beta">Beta 测试 (beta)</option>
@@ -730,7 +747,7 @@ export function AdminWorkspace() {
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">
+                <span className="text-xs text-[#6c6a64]">
                   最新版本号 / 排序权重
                 </span>
                 <div className="flex gap-2">
@@ -743,7 +760,7 @@ export function AdminWorkspace() {
                       })
                     }
                     placeholder="v1.4.2"
-                    className="flex-1 px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                    className="flex-1 px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm tabular-mono"
                   />
                   <input
                     type="number"
@@ -754,26 +771,26 @@ export function AdminWorkspace() {
                         sort_order: Number(e.target.value),
                       })
                     }
-                    className="w-20 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                    className="w-20 px-2.5 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm tabular-mono"
                   />
                 </div>
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="text-xs text-[#5C7469]">一句话简介</span>
+              <span className="text-xs text-[#6c6a64]">一句话简介</span>
               <input
                 value={productForm.summary}
                 onChange={(e) =>
                   setProductForm({ ...productForm, summary: e.target.value })
                 }
-                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
               />
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">
+                <span className="text-xs text-[#6c6a64]">
                   GitHub 仓库 (owner/repo)
                 </span>
                 <input
@@ -785,11 +802,11 @@ export function AdminWorkspace() {
                     })
                   }
                   placeholder="anq/zephbar"
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">
+                <span className="text-xs text-[#6c6a64]">
                   支持平台（逗号分隔）
                 </span>
                 <input
@@ -800,13 +817,13 @@ export function AdminWorkspace() {
                       platformsText: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="text-xs text-[#5C7469]">
+              <span className="text-xs text-[#6c6a64]">
                 GitHub Releases 下载直链
               </span>
               <input
@@ -817,13 +834,13 @@ export function AdminWorkspace() {
                     download_url: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
               />
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <span className="text-xs text-[#5C7469]">封面图 URL</span>
+                <span className="text-xs text-[#6c6a64]">封面图 URL</span>
                 <div className="flex gap-2">
                   <input
                     value={productForm.cover_url}
@@ -833,9 +850,9 @@ export function AdminWorkspace() {
                         cover_url: e.target.value,
                       })
                     }
-                    className="flex-1 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                    className="flex-1 px-2.5 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                   />
-                  <label className="px-2.5 py-2 rounded-md bg-[#EAEAE4] text-xs cursor-pointer shrink-0">
+                  <label className="px-2.5 py-2 rounded-md bg-[#efe9de] hover:bg-[#e8e0d2] text-xs cursor-pointer shrink-0">
                     上传图
                     <input
                       type="file"
@@ -851,7 +868,7 @@ export function AdminWorkspace() {
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-xs text-[#5C7469]">
+                <span className="text-xs text-[#6c6a64]">
                   3D .glb 模型 URL（可选 ≤ 3MB）
                 </span>
                 <div className="flex gap-2">
@@ -863,9 +880,9 @@ export function AdminWorkspace() {
                         model_url: e.target.value,
                       })
                     }
-                    className="flex-1 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                    className="flex-1 px-2.5 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                   />
-                  <label className="px-2.5 py-2 rounded-md bg-[#EAEAE4] text-xs cursor-pointer shrink-0">
+                  <label className="px-2.5 py-2 rounded-md bg-[#efe9de] hover:bg-[#e8e0d2] text-xs cursor-pointer shrink-0">
                     传 GLB
                     <input
                       type="file"
@@ -883,9 +900,9 @@ export function AdminWorkspace() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-xs text-[#5C7469]">详细介绍（Markdown）</span>
+              <span className="text-xs text-[#6c6a64]">详细介绍（Markdown）</span>
               {previewProductMd ? (
-                <div className="rounded-lg bg-[#F5F5F2] p-5 border border-[#0A5D3A]/15">
+                <div className="rounded-lg bg-[#faf9f5] p-5 border border-[#e6dfd8]">
                   <MarkdownView content={productForm.description_md} />
                 </div>
               ) : (
@@ -898,7 +915,7 @@ export function AdminWorkspace() {
                       description_md: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm leading-relaxed"
+                  className="w-full px-3 py-2.5 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm leading-relaxed"
                 />
               )}
             </div>
@@ -923,7 +940,7 @@ export function AdminWorkspace() {
                   <button
                     disabled={busy}
                     onClick={handleDeleteProduct}
-                    className="text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                    className="text-xs text-[#6c6a64] hover:text-[#c64545]"
                   >
                     删除作品
                   </button>
@@ -931,7 +948,7 @@ export function AdminWorkspace() {
                 <button
                   disabled={busy}
                   onClick={handleSaveProduct}
-                  className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+                  className="press-btn px-5 py-2.5 rounded-lg bg-[#cc785c] hover:bg-[#a9583e] text-white text-sm font-medium disabled:opacity-50"
                 >
                   保存并更新前台
                 </button>
@@ -940,23 +957,23 @@ export function AdminWorkspace() {
 
             {/* 版本记录管理 */}
             {selectedProductId && (
-              <div className="pt-6 border-t border-[#0A5D3A]/14 space-y-4">
+              <div className="pt-6 border-t border-[#e6dfd8] space-y-4">
                 <h3 className="text-sm font-bold tabular-mono">
                   RELEASES · 版本更新日志 ({releases.length})
                 </h3>
-                <div className="rounded-lg bg-[#F5F5F2] p-4 space-y-2.5">
+                <div className="rounded-lg bg-[#f5f0e8] p-4 space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       value={newRelVersion}
                       onChange={(e) => setNewRelVersion(e.target.value)}
                       placeholder="版本号（如 v1.5.0）"
-                      className="px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs tabular-mono"
+                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
                     />
                     <input
                       value={newRelUrl}
                       onChange={(e) => setNewRelUrl(e.target.value)}
                       placeholder="GitHub Release 链接"
-                      className="px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs tabular-mono"
+                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
                     />
                   </div>
                   <textarea
@@ -964,18 +981,18 @@ export function AdminWorkspace() {
                     value={newRelLog}
                     onChange={(e) => setNewRelLog(e.target.value)}
                     placeholder="更新日志 Markdown（如 - 新增：...）"
-                    className="w-full px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs"
+                    className="w-full px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs"
                   />
                   <button
                     disabled={busy || !newRelVersion.trim()}
                     onClick={handleAddRelease}
-                    className="press-btn px-3.5 py-1.5 rounded bg-[#0A5D3A] text-white text-xs disabled:opacity-50"
+                    className="press-btn px-3.5 py-1.5 rounded bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs disabled:opacity-50"
                   >
                     + 手动添加版本
                   </button>
                 </div>
 
-                <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12">
+                <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
                   {releases.map((r) => (
                     <div
                       key={r.id}
@@ -984,17 +1001,17 @@ export function AdminWorkspace() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 tabular-mono">
                           <span className="font-bold">{r.version}</span>
-                          <span className="text-[#5C7469]">
+                          <span className="text-[#6c6a64]">
                             {r.release_date}
                           </span>
                         </div>
-                        <p className="text-[#234235] whitespace-pre-line">
+                        <p className="text-[#3d3d3a] whitespace-pre-line">
                           {r.changelog_md}
                         </p>
                       </div>
                       <button
                         onClick={() => handleDeleteRelease(r.id)}
-                        className="text-[#5C7469] hover:text-[#FF5A1E] shrink-0"
+                        className="text-[#6c6a64] hover:text-[#c64545] shrink-0"
                       >
                         删除
                       </button>
@@ -1008,12 +1025,12 @@ export function AdminWorkspace() {
 
         {tab === "posts" && (
           <div className="max-w-2xl space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-[#0A5D3A]/12">
+            <div className="flex items-center justify-between pb-4 border-b border-[#e6dfd8]">
               <h2 className="text-lg font-bold">
                 {selectedPostId ? "编辑内容" : "新建文章 / 随笔"}
               </h2>
               <div className="flex items-center gap-2">
-                <label className="px-2.5 py-1.5 rounded-md bg-[#EAEAE4] text-xs cursor-pointer">
+                <label className="px-2.5 py-1.5 rounded-md bg-[#efe9de] hover:bg-[#e8e0d2] text-xs cursor-pointer">
                   插入图片
                   <input
                     type="file"
@@ -1031,7 +1048,7 @@ export function AdminWorkspace() {
                 </label>
                 <button
                   onClick={() => setPreviewPostMd((v) => !v)}
-                  className="px-2.5 py-1.5 rounded-md bg-[#F5F5F2] text-xs"
+                  className="px-2.5 py-1.5 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs"
                 >
                   {previewPostMd ? "返回编辑" : "预览 MD"}
                 </button>
@@ -1040,17 +1057,17 @@ export function AdminWorkspace() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <label className="sm:col-span-2 block space-y-1">
-                <span className="text-xs text-[#5C7469]">标题</span>
+                <span className="text-xs text-[#6c6a64]">标题</span>
                 <input
                   value={postForm.title}
                   onChange={(e) =>
                     setPostForm({ ...postForm, title: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">类型</span>
+                <span className="text-xs text-[#6c6a64]">类型</span>
                 <select
                   value={postForm.kind}
                   onChange={(e) =>
@@ -1059,7 +1076,7 @@ export function AdminWorkspace() {
                       kind: e.target.value as PostKind,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 >
                   <option value="article">长文 (article)</option>
                   <option value="note">随笔 (note)</option>
@@ -1069,7 +1086,7 @@ export function AdminWorkspace() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">
+                <span className="text-xs text-[#6c6a64]">
                   URL Slug（随笔可留空自动生成）
                 </span>
                 <input
@@ -1077,38 +1094,38 @@ export function AdminWorkspace() {
                   onChange={(e) =>
                     setPostForm({ ...postForm, slug: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">标签（逗号分隔）</span>
+                <span className="text-xs text-[#6c6a64]">标签（逗号分隔）</span>
                 <input
                   value={postForm.tagsText}
                   onChange={(e) =>
                     setPostForm({ ...postForm, tagsText: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>
             </div>
 
             {postForm.kind === "article" && (
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">摘要</span>
+                <span className="text-xs text-[#6c6a64]">摘要</span>
                 <input
                   value={postForm.summary}
                   onChange={(e) =>
                     setPostForm({ ...postForm, summary: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 />
               </label>
             )}
 
             <div className="space-y-1.5">
-              <span className="text-xs text-[#5C7469]">正文（Markdown）</span>
+              <span className="text-xs text-[#6c6a64]">正文（Markdown）</span>
               {previewPostMd ? (
-                <div className="rounded-lg bg-[#F5F5F2] p-5 border border-[#0A5D3A]/15 min-h-[240px]">
+                <div className="rounded-lg bg-[#faf9f5] p-5 border border-[#e6dfd8] min-h-[240px]">
                   <MarkdownView content={postForm.content_md} />
                 </div>
               ) : (
@@ -1118,7 +1135,7 @@ export function AdminWorkspace() {
                   onChange={(e) =>
                     setPostForm({ ...postForm, content_md: e.target.value })
                   }
-                  className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm leading-relaxed tabular-mono"
+                  className="w-full px-3 py-2.5 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm leading-relaxed tabular-mono"
                 />
               )}
             </div>
@@ -1154,7 +1171,7 @@ export function AdminWorkspace() {
                   <button
                     disabled={busy}
                     onClick={handleDeletePost}
-                    className="text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                    className="text-xs text-[#6c6a64] hover:text-[#c64545]"
                   >
                     删除
                   </button>
@@ -1162,7 +1179,7 @@ export function AdminWorkspace() {
                 <button
                   disabled={busy}
                   onClick={handleSavePost}
-                  className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+                  className="press-btn px-5 py-2.5 rounded-lg bg-[#cc785c] hover:bg-[#a9583e] text-white text-sm font-medium disabled:opacity-50"
                 >
                   保存并同步前台
                 </button>
@@ -1173,12 +1190,12 @@ export function AdminWorkspace() {
 
         {tab === "profile" && (
           <div className="max-w-2xl space-y-5">
-            <h2 className="text-lg font-bold pb-4 border-b border-[#0A5D3A]/12">
+            <h2 className="text-lg font-bold pb-4 border-b border-[#e6dfd8]">
               编辑站点个人资料
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">显示名称</span>
+                <span className="text-xs text-[#6c6a64]">显示名称</span>
                 <input
                   value={profileForm.display_name}
                   onChange={(e) =>
@@ -1187,11 +1204,11 @@ export function AdminWorkspace() {
                       display_name: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#5C7469]">状态角标</span>
+                <span className="text-xs text-[#6c6a64]">状态角标</span>
                 <input
                   value={profileForm.status_text}
                   onChange={(e) =>
@@ -1200,35 +1217,35 @@ export function AdminWorkspace() {
                       status_text: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs text-[#5C7469]">首页副标题</span>
+              <span className="text-xs text-[#6c6a64]">首页副标题</span>
               <input
                 value={profileForm.headline}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, headline: e.target.value })
                 }
-                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs text-[#5C7469]">个人简介（Markdown）</span>
+              <span className="text-xs text-[#6c6a64]">个人简介（Markdown）</span>
               <textarea
                 rows={5}
                 value={profileForm.bio_md}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, bio_md: e.target.value })
                 }
-                className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                className="w-full px-3 py-2.5 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm"
               />
             </label>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#5C7469]">社交与外链</span>
+                <span className="text-xs text-[#6c6a64]">社交与外链</span>
                 <button
                   onClick={() =>
                     setProfileForm((prev) => ({
@@ -1239,7 +1256,7 @@ export function AdminWorkspace() {
                       ],
                     }))
                   }
-                  className="text-xs text-[#FF5A1E] font-medium"
+                  className="text-xs text-[#cc785c] font-medium"
                 >
                   + 新增外链
                 </button>
@@ -1254,7 +1271,7 @@ export function AdminWorkspace() {
                       next[idx] = { ...next[idx], label: e.target.value }
                       setProfileForm({ ...profileForm, social_links: next })
                     }}
-                    className="w-32 px-2.5 py-1.5 rounded bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs"
+                    className="w-32 px-2.5 py-1.5 rounded bg-[#faf9f5] border border-[#e6dfd8] text-xs"
                   />
                   <input
                     value={link.url}
@@ -1264,7 +1281,7 @@ export function AdminWorkspace() {
                       next[idx] = { ...next[idx], url: e.target.value }
                       setProfileForm({ ...profileForm, social_links: next })
                     }}
-                    className="flex-1 px-2.5 py-1.5 rounded bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                    className="flex-1 px-2.5 py-1.5 rounded bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                   />
                   <button
                     onClick={() =>
@@ -1275,7 +1292,7 @@ export function AdminWorkspace() {
                         ),
                       })
                     }
-                    className="px-2 text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                    className="px-2 text-xs text-[#6c6a64] hover:text-[#c64545]"
                   >
                     删
                   </button>
@@ -1287,7 +1304,7 @@ export function AdminWorkspace() {
               <button
                 disabled={busy}
                 onClick={handleSaveProfile}
-                className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+                className="press-btn px-5 py-2.5 rounded-lg bg-[#cc785c] hover:bg-[#a9583e] text-white text-sm font-medium disabled:opacity-50"
               >
                 保存资料
               </button>
@@ -1297,7 +1314,7 @@ export function AdminWorkspace() {
       </section>
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-lg bg-[#0A5D3A] text-[#E1F45B] tabular-mono text-xs shadow-xl border border-[#E1F45B]/35">
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-[8px] bg-[#181715] text-[#faf9f5] tabular-mono text-xs shadow-xl border border-[#2e2c28]">
           {toast}
         </div>
       )}

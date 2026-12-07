@@ -1,9 +1,8 @@
 /**
- * 独立文章与随笔阅读页（/posts/[slug]）
+ * 独立文章与随笔阅读页（/posts/[slug]，严格对齐 frontend/DESIGN.md v2.0.0）
  *
- * 用途：
- * - 供直链分享与搜索引擎索引，采用克制的瑞士编辑排版与高可读行宽（max-w-3xl）；
- * - 严格适配 Next.js 16 异步 `params: Promise<{ slug: string }>` 约定。
+ * - 暖奶油纸白画布 `#faf9f5`、400 细衬线标题、max-w-3xl 舒适长文行宽；
+ * - 适配 Next.js 16 异步 `params: Promise<{ slug: string }>` 约定。
  */
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -71,41 +70,39 @@ export default async function PostDetailPage({ params }: PostPageProps) {
   const flagship = productsRes[0]
 
   return (
-    <div className="min-h-screen bg-[#F5F5F2] text-[#0A5D3A] flex flex-col">
+    <div className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col">
       <TranslucentNav
-        primaryCtaHref={flagship?.download_url || "/#sandbox"}
-        primaryCtaLabel={flagship ? `下载 ${flagship.name}` : "浏览作品"}
+        primaryCtaHref={flagship?.download_url || "/#download"}
+        primaryCtaLabel={flagship ? `下载 ${flagship.name}` : "下载作品"}
       />
 
-      <main className="flex-1 pt-28 pb-24">
+      <main className="flex-1 pt-14 pb-24">
         <article className="wrap">
           <div className="max-w-3xl mx-auto space-y-8">
             <Link
               href="/#writing"
-              className="u-link tabular-mono text-xs font-semibold text-[#5C7469] hover:text-[#0A5D3A]"
+              className="editorial-link tabular-mono text-xs"
             >
               ← 返回文章与随笔
             </Link>
 
-            <header className="space-y-4 pb-8 border-b border-[#0A5D3A]/16">
+            <header className="space-y-4 pb-8 border-b border-[#e6dfd8]">
               <div className="flex flex-wrap items-center gap-2.5 tabular-mono text-xs">
-                <span className="px-2.5 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A] font-bold uppercase">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#141413] uppercase">
                   {post.kind}
                 </span>
-                <time className="text-[#5C7469]">{publishedDate}</time>
+                <time className="text-[#6c6a64]">{publishedDate}</time>
                 {post.tags.map((tag) => (
-                  <span key={tag} className="text-[#5C7469]">
+                  <span key={tag} className="text-[#6c6a64]">
                     #{tag}
                   </span>
                 ))}
               </div>
 
-              <h1 className="text-[clamp(2rem,4.4vw,3.1rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[#0A5D3A]">
-                {post.title}
-              </h1>
+              <h1 className="display-lg text-[#141413]">{post.title}</h1>
 
               {post.summary && (
-                <p className="text-base sm:text-[17px] leading-relaxed text-[#5C7469]">
+                <p className="text-[17px] leading-[1.65] text-[#6c6a64]">
                   {post.summary}
                 </p>
               )}
@@ -113,9 +110,9 @@ export default async function PostDetailPage({ params }: PostPageProps) {
 
             <MarkdownView content={post.content_md} />
 
-            <div className="pt-10 border-t border-[#0A5D3A]/14 flex items-center justify-between text-xs tabular-mono text-[#5C7469]">
+            <div className="pt-10 border-t border-[#e6dfd8] flex items-center justify-between text-xs tabular-mono text-[#6c6a64]">
               <span>AUTHOR · {profileRes.display_name}</span>
-              <Link href="/" className="u-link text-[#0A5D3A]">
+              <Link href="/" className="editorial-link">
                 回到首页 →
               </Link>
             </div>
