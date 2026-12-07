@@ -1,24 +1,39 @@
-//! AnqWorks 后端服务入口（Stage 1 最小可运行骨架）
+//! AnqWorks 后端服务主入口
 //!
 //! 实现流程：
-//! 1. 加载本地 `.env`（若存在）并初始化 `tracing` 结构化日志；
-//! 2. 读取监听端口 `PORT`（Cloud Run 会自动注入，本地默认 `8080`）；
-//! 3. 装配 Axum 路由并挂载 `GET /healthz` 存活探针与请求追踪中间件；
-//! 4. 绑定 `0.0.0.0:{PORT}` 启动 HTTP 服务，并监听 Ctrl+C / SIGTERM 优雅停机。
-//!
-//! 后续在 Stage 2 / Stage 3 中，将在此接入 Supabase PostgreSQL 连接池（`sqlx`）、
-//! 进程内只读缓存、GitHub OAuth 单人鉴权及全部业务 API。
+//! 1. 加载本地 `.env` 与结构化日志（`tracing`）；
+//! 2. 解析并 fail-fast 校验 `Config`（数据库连接串、GitHub OAuth、管理员白名单、JWT 密钥）；
+//! 3. 初始化 Supabase PostgreSQL 连接池（`max_connections = 5`）并自动运行 `migrations/` 建表脚本；
+//! 4. 初始化进程内只读缓存 `PublicCache` 与共享 `reqwest::Client`，装配 `AppState`；
+//! 5. 挂载 `/healthz` 与 `/api/v1/auth/*` 路由，绑定 `0.0.0.0:{PORT}` 启动服务并支持优雅停机。
 
-use std::net::SocketAddr;
+mod auth;
+mod cache;
+mod clients;
+mod config;
+mod db;
+mod error;
+mod handlers;
+mod state;
+mod validation;
 
-use axum::{Json, Router, routing::get};
-use serde_json::{Value, json};
+use std::{net::SocketAddr, sync::Arc};
+
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
+use crate::{
+    cache::{DEFAULT_CACHE_TTL, PublicCache},
+    config::Config,
+    state::AppState,
+};
+
 #[tokio::main]
 async fn main() {
-    // 加载本地 .env（生产环境通过环境变量/Secret Manager 注入，文件不存在时静默忽略）
     let _ = dotenvy::dotenv();
 
     tracing_subscriber::registry()
@@ -29,16 +44,53 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let port: u16 = std::env::var("PORT")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(8080);
-    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    let config = match Config::from_env() {
+        Ok(cfg) => Arc::new(cfg),
+        Err(err) => {
+            tracing::error!(error = %err, "加载配置失败，服务终止启动");
+            std::process::exit(1);
+        }
+    };
+    tracing::info!(?config, "已加载运行配置");
+
+    let pool = match db::init_pool_and_migrate(&config.database_url).await {
+        Ok(pool) => pool,
+        Err(err) => {
+            tracing::error!(error = %err, "初始化数据库连接池或迁移失败");
+            std::process::exit(1);
+        }
+    };
+    tracing::info!("Supabase PostgreSQL 连接与自动迁移完成");
+
+    let http = match clients::build_http_client() {
+        Ok(client) => client,
+        Err(err) => {
+            tracing::error!(error = %err, "初始化外部 HTTP 客户端失败");
+            std::process::exit(1);
+        }
+    };
+
+    let port = config.port;
+    let state = AppState {
+        pool,
+        cache: PublicCache::new(DEFAULT_CACHE_TTL),
+        http,
+        config,
+    };
 
     let app = Router::new()
-        .route("/healthz", get(healthz))
+        .route("/healthz", get(handlers::health::healthz))
+        .route("/api/v1/auth/github", get(handlers::auth::github_login))
+        .route(
+            "/api/v1/auth/github/callback",
+            get(handlers::auth::github_callback),
+        )
+        .route("/api/v1/auth/me", get(handlers::auth::auth_me))
+        .route("/api/v1/auth/logout", post(handlers::auth::logout))
+        .with_state(state)
         .layer(TraceLayer::new_for_http());
 
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
     let listener = match tokio::net::TcpListener::bind(addr).await {
         Ok(l) => l,
         Err(err) => {
@@ -47,26 +99,18 @@ async fn main() {
         }
     };
 
-    tracing::info!(%addr, "AnqWorks 后端骨架已启动");
+    tracing::info!(%addr, "AnqWorks 后端服务已启动");
 
     if let Err(err) = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
     {
-        tracing::error!(error = %err, "HTTP 服务运行异常退出");
+        tracing::error!(error = %err, "HTTP 服务异常退出");
         std::process::exit(1);
     }
 }
 
-/// 存活探针接口（Cloud Run 健康检查及本地联通验证）
-async fn healthz() -> Json<Value> {
-    Json(json!({
-        "status": "ok",
-        "service": "anqworks-backend"
-    }))
-}
-
-/// 监听系统停机信号，确保正在处理的请求平滑结束
+/// 监听停机信号，平滑关闭服务
 async fn shutdown_signal() {
     let ctrl_c = async {
         if let Err(err) = tokio::signal::ctrl_c().await {
