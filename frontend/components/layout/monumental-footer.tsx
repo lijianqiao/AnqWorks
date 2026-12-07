@@ -1,9 +1,8 @@
 /**
- * 巨型字标页脚（MonumentalFooter）
+ * 暖炭黑页脚（footer-dark，严格对齐 frontend/DESIGN.md v2.0.0）
  *
- * 全宽森林绿 `#0A5D3A` 收尾：
- * - 上半区：个人档案简介、作品直链、外部社交链接与 `/admin` 入口；
- * - 下半区：边缘齐平的满宽 `ANQWORKS` 巨型字标（光学负字距 -0.055em）。
+ * - 底色 `#181715`、次级文字 `#a09d96`、分割线 `#2e2c28`、64px 纵向呼吸空间；
+ * - 左侧衬线品牌锁标与个人简介，右侧作品直链、外部链接与 `/admin` 维护入口。
  */
 import Link from "next/link"
 import type { Product, SiteProfile } from "@/lib/types"
@@ -15,35 +14,34 @@ interface MonumentalFooterProps {
 
 export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
   return (
-    <footer className="relative z-20 w-full bg-[#0A5D3A] text-[#F5F5F2] pt-16 sm:pt-20 overflow-hidden">
+    <footer className="w-full bg-[#181715] text-[#a09d96] pt-16 pb-12">
       <div className="wrap">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14 border-b border-[#F5F5F2]/15">
-          <div className="md:col-span-5 space-y-4">
-            <div className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#FF5A1E]" />
-              <span className="tabular-mono text-xs uppercase tracking-[0.1em] text-[#E1F45B]">
-                {profile.display_name} · STUDIO
-              </span>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#2e2c28]">
+          <div className="md:col-span-6 space-y-3.5 max-w-md">
+            <div className="inline-flex items-center gap-2.5 text-[#faf9f5] font-serif text-[26px] font-normal tracking-[-0.02em]">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-[#cc785c]"
+              />
+              <span>AnqWorks</span>
             </div>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-[#F5F5F2]/80 max-w-md">
+            <p className="text-[14px] leading-[1.6] text-[#a09d96]">
               {profile.bio_md}
             </p>
           </div>
 
-          <div className="md:col-span-4 space-y-3">
-            <div className="tabular-mono text-[11px] uppercase tracking-[0.08em] text-[#F5F5F2]/50">
-              作品直达
-            </div>
-            <ul className="space-y-2 text-sm">
+          <div className="md:col-span-3 space-y-3">
+            <div className="caption-upper text-[#faf9f5]">PRODUCTS</div>
+            <ul className="space-y-2.5 text-[14px]">
               {products.map((product) => (
                 <li key={product.id}>
                   <Link
                     href={`/products/${product.slug}`}
-                    className="u-link text-[#F5F5F2]/85 hover:text-[#E1F45B]"
+                    className="inline-flex items-center gap-2 hover:text-[#faf9f5] transition-colors"
                   >
                     <span>{product.name}</span>
                     {product.latest_version && (
-                      <span className="tabular-mono text-[11px] text-[#E1F45B]/85">
+                      <span className="tabular-mono text-[11px] text-[#8e8b82]">
                         {product.latest_version}
                       </span>
                     )}
@@ -54,17 +52,15 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <div className="tabular-mono text-[11px] uppercase tracking-[0.08em] text-[#F5F5F2]/50">
-              链接与维护
-            </div>
-            <ul className="space-y-2 text-sm">
+            <div className="caption-upper text-[#faf9f5]">STUDIO</div>
+            <ul className="space-y-2.5 text-[14px]">
               {profile.social_links.map((link) => (
                 <li key={`${link.label}-${link.url}`}>
                   <a
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="u-link text-[#F5F5F2]/85 hover:text-[#E1F45B]"
+                    className="hover:text-[#faf9f5] transition-colors"
                   >
                     {link.label} ↗
                   </a>
@@ -72,8 +68,16 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
               ))}
               <li>
                 <Link
+                  href="/#writing"
+                  className="hover:text-[#faf9f5] transition-colors"
+                >
+                  文章与随笔
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/admin"
-                  className="u-link text-[#F5F5F2]/70 hover:text-[#E1F45B]"
+                  className="hover:text-[#faf9f5] transition-colors"
                 >
                   管理后台 (/admin)
                 </Link>
@@ -82,16 +86,11 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-5 pb-6 text-[11px] tabular-mono text-[#F5F5F2]/55">
-          <span>© {new Date().getFullYear()} ANQWORKS · LIGHT PRECISION STUDIO</span>
-          <span>RUST AXUM · NEXT.JS · GITHUB RELEASES</span>
-        </div>
-      </div>
-
-      {/* 巨型满宽字标 */}
-      <div className="wrap pb-2 select-none" aria-hidden="true">
-        <div className="font-bold text-[#F5F5F2] text-[clamp(3.2rem,13.6vw,11.6rem)] leading-[0.82] tracking-[-0.055em] translate-y-[10%] whitespace-nowrap">
-          ANQWORKS
+        <div className="pt-6 flex flex-wrap items-center justify-between gap-3 text-[12px] tabular-mono text-[#8e8b82]">
+          <span>
+            © {new Date().getFullYear()} {profile.display_name} · AnqWorks
+          </span>
+          <span>Rust Axum · Next.js · Supabase</span>
         </div>
       </div>
     </footer>

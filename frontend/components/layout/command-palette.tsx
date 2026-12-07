@@ -1,10 +1,10 @@
 /**
- * 0ms 瞬开全局快捷面板（CommandPalette）
+ * 0ms 瞬开全局快捷指令面板（command-palette-dialog，对齐 DESIGN.md v2.0.0）
  *
- * 设计铁律（docs/frontend-design.md §4.3）：
- * - 每天触发高频快捷键 `Cmd+K` / `Ctrl+K` 严禁任何开关过渡动画，确保 0ms 瞬开瞬关；
- * - 支持实时模糊检索作品、长文、随笔与页面锚点，键盘 `↑` / `↓` / `Enter` / `ESC` 全程可控；
- * - 选中行采用亮黄 `#E1F45B` 配深森林绿 `#0A5D3A` 高对比反色呈现。
+ * 规范：
+ * - 严禁添加开关过渡动画，严格 0ms 瞬开瞬关；
+ * - 表面采用 `#faf9f5` 暖奶油纸白 + `1px solid #e6dfd8` + `16px` 圆角 + `0 20px 48px rgba(20, 20, 19, 0.12)`；
+ * - 选中行采用 `#e8e0d2`（surface-cream-strong），支持全键盘 `↑` / `↓` / `Enter` / `ESC`。
  */
 "use client"
 
@@ -44,35 +44,48 @@ export function CommandPalette({
   const entries = useMemo<PaletteEntry[]>(() => {
     const navEntries: PaletteEntry[] = [
       {
-        id: "nav-choreo",
+        id: "nav-products",
         group: "导航",
-        title: "3D 拆解与硬件指标",
-        meta: "#choreo",
-        keywords: "3d choreo bento rust 拆解",
+        title: "自研软件产品矩阵",
+        meta: "#products",
+        keywords: "products software 作品 软件",
         action: () => {
           onClose()
-          const el = document.getElementById("choreo")
+          const el = document.getElementById("products")
           if (el) el.scrollIntoView({ behavior: "smooth" })
-          else router.push("/#choreo")
+          else router.push("/#products")
         },
       },
       {
-        id: "nav-sandbox",
+        id: "nav-windows",
         group: "导航",
-        title: "作品切换与 ZephBar 沙盒",
-        meta: "#sandbox",
-        keywords: "sandbox zephbar 沙盒 产品 下载",
+        title: "ZephBar 真实交互窗口",
+        meta: "#windows",
+        keywords: "windows sandbox zephbar 沙盒 窗口",
         action: () => {
           onClose()
-          const el = document.getElementById("sandbox")
+          const el = document.getElementById("windows")
           if (el) el.scrollIntoView({ behavior: "smooth" })
-          else router.push("/#sandbox")
+          else router.push("/#windows")
+        },
+      },
+      {
+        id: "nav-architecture",
+        group: "导航",
+        title: "工程架构与代码窗口",
+        meta: "#architecture",
+        keywords: "architecture rust code 架构 代码",
+        action: () => {
+          onClose()
+          const el = document.getElementById("architecture")
+          if (el) el.scrollIntoView({ behavior: "smooth" })
+          else router.push("/#architecture")
         },
       },
       {
         id: "nav-writing",
         group: "导航",
-        title: "文章与动态随笔",
+        title: "文章与开发随笔",
         meta: "#writing",
         keywords: "article note writing 文章 随笔",
         action: () => {
@@ -175,19 +188,19 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#063E26]/55 pt-[12vh] px-4"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#141413]/35 backdrop-blur-[3px] pt-[12vh] px-4"
       onClick={onClose}
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-label="全局快捷命令面板"
+      aria-label="全局快捷指令面板"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#0A5D3A]/25 bg-white shadow-2xl"
+        className="w-full max-w-[560px] overflow-hidden rounded-[16px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413] shadow-[0_20px_48px_rgba(20,20,19,0.12)]"
       >
-        <div className="flex items-center gap-3 border-b border-[#0A5D3A]/14 px-4 py-3.5">
-          <span className="tabular-mono text-xs font-bold text-[#FF5A1E]">
+        <div className="flex items-center gap-3 border-b border-[#e6dfd8] px-4 py-3.5">
+          <span className="tabular-mono text-xs font-medium text-[#cc785c]">
             &gt;_
           </span>
           <input
@@ -197,21 +210,21 @@ export function CommandPalette({
               setQuery(e.target.value)
               setActiveIndex(0)
             }}
-            placeholder="搜索作品、文章或直达路径..."
-            className="w-full bg-transparent text-sm text-[#0A5D3A] placeholder:text-[#5C7469] focus:outline-none"
+            placeholder="搜索作品、文章或直达区块..."
+            className="w-full bg-transparent text-sm text-[#141413] placeholder:text-[#8e8b82] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="tabular-mono text-[11px] px-2 py-0.5 rounded bg-[#EAEAE4] text-[#0A5D3A]"
+            className="tabular-mono text-[11px] px-2 py-0.5 rounded-[6px] border border-[#e6dfd8] bg-[#efe9de] text-[#6c6a64] hover:text-[#141413]"
           >
             ESC
           </button>
         </div>
 
-        <div className="max-h-[360px] overflow-y-auto p-2">
+        <div className="max-h-[340px] overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#5C7469]">
+            <div className="py-10 text-center text-xs text-[#6c6a64]">
               无匹配项
             </div>
           ) : (
@@ -223,21 +236,21 @@ export function CommandPalette({
                   type="button"
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={item.action}
-                  className={`w-full flex items-center justify-between gap-4 rounded-xl px-3.5 py-2.5 text-left ${
+                  className={`w-full flex items-center justify-between gap-4 rounded-[8px] px-3 py-2.5 text-left ${
                     selected
-                      ? "bg-[#E1F45B] text-[#0A5D3A]"
-                      : "text-[#234235] hover:bg-[#F5F5F2]"
+                      ? "bg-[#e8e0d2] text-[#141413]"
+                      : "text-[#3d3d3a] hover:bg-[#f5f0e8]"
                   }`}
                 >
                   <div className="min-w-0 flex items-center gap-3">
-                    <span className="tabular-mono text-[10px] uppercase tracking-[0.06em] opacity-70 shrink-0 w-16">
+                    <span className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-[#6c6a64] shrink-0 w-16">
                       {item.group}
                     </span>
                     <span className="truncate text-sm font-medium">
                       {item.title}
                     </span>
                   </div>
-                  <span className="tabular-mono text-[11px] font-semibold shrink-0 opacity-80">
+                  <span className="tabular-mono text-[11px] text-[#6c6a64] shrink-0">
                     {item.meta}
                   </span>
                 </button>
@@ -246,9 +259,9 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#0A5D3A]/12 bg-[#F5F5F2] px-4 py-2 text-[11px] tabular-mono text-[#5C7469]">
-          <span>↑↓ 选择 · ENTER 执行 · 0MS INSTANT</span>
-          <span>ANQWORKS</span>
+        <div className="flex items-center justify-between border-t border-[#e6dfd8] bg-[#f5f0e8] px-4 py-2.5 text-[11px] tabular-mono text-[#6c6a64]">
+          <span>0MS INSTANT · ↑↓ 选择 · ENTER 跳转</span>
+          <span>AnqWorks</span>
         </div>
       </div>
     </div>
