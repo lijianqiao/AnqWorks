@@ -3,12 +3,13 @@
  *
  * 规范：
  * - 固定 64px 高度，`rgba(250, 249, 245, 0.88)` + `blur(12px)` + `#ebe6df` 底边细线；
- * - 左：AnqWorks 几何 Logo；中：简洁导航；右：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 珊瑚红主按钮；
- * - 移动端隐藏中间导航，确保 390px/320px 零换行溢出。
+ * - 底部叠加 1.5px 陶土珊瑚红（`#cc785c`）GPU 合成层滚动进度细线（顶栏静止在页顶时不可见）；
+ * - 左：AnqWorks 几何 Logo；中：简洁导航；右：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 珊瑚红主按钮。
  */
 "use client"
 
 import Link from "next/link"
+import { motion, useReducedMotion, useScroll, useSpring } from "motion/react"
 import { BrandLogo } from "./brand-logo"
 
 interface TranslucentNavProps {
@@ -25,6 +26,13 @@ export function TranslucentNav({
   githubUrl = "https://github.com/lijianqiao",
 }: TranslucentNavProps) {
   const isExternal = primaryCtaHref.startsWith("http")
+  const reducedMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll()
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  })
 
   return (
     <header className="nav-chrome sticky top-0 z-40 h-16">
@@ -112,6 +120,15 @@ export function TranslucentNav({
           )}
         </div>
       </div>
+
+      {/* 1.5px 陶土珊瑚红阅读进度细线（纯 GPU scaleX） */}
+      {!reducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress }}
+          className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#cc785c] origin-left pointer-events-none"
+        />
+      )}
     </header>
   )
 }
