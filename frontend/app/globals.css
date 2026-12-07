@@ -248,8 +248,29 @@ input[type="range"].warm-range::-webkit-slider-thumb {
   cursor: pointer;
 }
 
+/* 首屏衬线标题首帧遮罩入场（纯 CSS，0ms 开始、总时长 ~0.85s，不阻塞 LCP） */
+@keyframes anqMaskedRise {
+  from {
+    transform: translateY(108%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+.anq-reveal-line {
+  display: block;
+  animation: anqMaskedRise 720ms var(--expo-out) both;
+}
+
 /* 减少动态与透明降级 */
 @media (prefers-reduced-motion: reduce) {
+  .anq-reveal-line {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
   .press-btn {
     transition: opacity 150ms ease !important;
     transform: none !important;
