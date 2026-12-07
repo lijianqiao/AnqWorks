@@ -44,16 +44,21 @@ const STATUS_DOT: Record<
 export function HomeClient({ profile, products, posts }: HomeClientProps) {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [activePost, setActivePost] = useState<Post | null>(null)
+  const [selectedProductSlug, setSelectedProductSlug] = useState(
+    products[0]?.slug ?? ""
+  )
 
   const articles = posts.filter((p) => p.kind === "article")
   const notes = posts.filter((p) => p.kind === "note")
   const flagship = products[0]
+  const navCtaName = flagship
+    ? flagship.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+    : ""
   const githubProfileUrl =
     profile.social_links.find((l) =>
       l.label.toLowerCase().includes("github")
     )?.url ||
-    flagship?.download_url ||
-    "https://github.com"
+    "https://github.com/lijianqiao"
 
   // 全局 Cmd+K / Ctrl+K 0ms 瞬开快捷键
   useEffect(() => {
@@ -73,7 +78,7 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
         <TranslucentNav
           onOpenPalette={() => setPaletteOpen(true)}
           primaryCtaHref={flagship?.download_url || "/#download"}
-          primaryCtaLabel={flagship ? `下载 ${flagship.name}` : "下载作品"}
+          primaryCtaLabel={navCtaName ? `下载 ${navCtaName}` : "下载作品"}
         />
 
         <main>
@@ -208,7 +213,7 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                   return (
                     <article
                       key={product.id}
-                      className={`${colSpan} rounded-[12px] bg-[#efe9de] hover:bg-[#e8e0d2] transition-colors p-8 flex flex-col justify-between gap-6 min-h-[272px]`}
+                      className={`${colSpan} rounded-[12px] bg-[#efe9de] hover:bg-[#e8e0d2] border border-transparent hover:border-[#d6cdc4] transition-colors p-8 flex flex-col justify-between gap-6 min-h-[272px]`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#141413]">
@@ -236,6 +241,18 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                           {product.platforms.join(" · ") || "Open Source"}
                         </span>
                         <div className="flex items-center gap-3 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProductSlug(product.slug)
+                              document
+                                .getElementById("windows")
+                                ?.scrollIntoView({ behavior: "smooth" })
+                            }}
+                            className="hover:text-[#141413] transition-colors"
+                          >
+                            预览
+                          </button>
                           {product.github_repo && (
                             <a
                               href={`https://github.com/${product.github_repo}`}
@@ -275,12 +292,15 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                   让真实软件界面直接说话
                 </h2>
                 <p className="text-[16px] leading-[1.55] text-[#3d3d3a]">
-                  无需下载安装，直接在下方悬浮的 ZephBar
-                  真实窗口中输入命令，体验原生级别的零延迟交互与内存占用对比。
+                  切换下方任意作品标签，直接体验各项目的交互窗口、核心能力与工程基线。
                 </p>
               </div>
 
-              <ProductPlayground products={products} />
+              <ProductPlayground
+                products={products}
+                selectedSlug={selectedProductSlug}
+                onSelectSlug={setSelectedProductSlug}
+              />
             </div>
           </section>
 

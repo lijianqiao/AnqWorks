@@ -68,12 +68,15 @@ export default async function PostDetailPage({ params }: PostPageProps) {
 
   const publishedDate = (post.published_at || post.created_at).slice(0, 10)
   const flagship = productsRes[0]
+  const navCtaName = flagship
+    ? flagship.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+    : ""
 
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col">
       <TranslucentNav
         primaryCtaHref={flagship?.download_url || "/#download"}
-        primaryCtaLabel={flagship ? `下载 ${flagship.name}` : "下载作品"}
+        primaryCtaLabel={navCtaName ? `下载 ${navCtaName}` : "下载作品"}
       />
 
       <main className="flex-1 pt-14 pb-24">
@@ -111,7 +114,17 @@ export default async function PostDetailPage({ params }: PostPageProps) {
             <MarkdownView content={post.content_md} />
 
             <div className="pt-10 border-t border-[#e6dfd8] flex items-center justify-between text-xs tabular-mono text-[#6c6a64]">
-              <span>AUTHOR · {profileRes.display_name}</span>
+              <span>
+                AUTHOR ·{" "}
+                <a
+                  href="https://github.com/lijianqiao"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="editorial-link"
+                >
+                  {profileRes.display_name || "lijianqiao"}
+                </a>
+              </span>
               <Link href="/" className="editorial-link">
                 回到首页 →
               </Link>

@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     template: "%s · AnqWorks",
   },
   description:
-    "独立开发者 Anq 的个人网站、自研桌面效率工具（ZephBar、KlipVault 等）与工程写作归档。",
+    "独立开发者 lijianqiao 的个人网站、自研原生桌面工具（ZephBar、lolPing-rust）与网络自动化作品归档。",
   openGraph: {
     title: "AnqWorks — 克制、轻快的原生桌面工具与个人作品集",
     description:

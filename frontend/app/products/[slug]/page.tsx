@@ -73,11 +73,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound()
   }
 
+  const shortName = product.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col">
       <TranslucentNav
         primaryCtaHref={product.download_url || "/#download"}
-        primaryCtaLabel={`下载 ${product.name}`}
+        primaryCtaLabel={`下载 ${shortName}`}
       />
 
       <main className="flex-1 pt-14 pb-24">

@@ -105,7 +105,7 @@ export function AdminWorkspace() {
 
   // 个人资料
   const [profileForm, setProfileForm] = useState({
-    display_name: "Anq",
+    display_name: "lijianqiao",
     headline: "",
     status_text: "",
     avatar_url: "",
@@ -802,7 +802,7 @@ export function AdminWorkspace() {
                       github_repo: e.target.value,
                     })
                   }
-                  placeholder="anq/zephbar"
+                  placeholder="lijianqiao/ZephBar"
                   className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
                 />
               </label>

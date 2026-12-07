@@ -1,8 +1,9 @@
 /**
  * 暖炭黑页脚（footer-dark，严格对齐 frontend/DESIGN.md v2.0.0）
  *
- * - 底色 `#181715`、次级文字 `#a09d96`、分割线 `#2e2c28`、64px 纵向呼吸空间；
- * - 左侧衬线品牌锁标与个人简介，右侧作品直链、外部链接与 `/admin` 维护入口。
+ * - 开发者统一标识为 `lijianqiao`，并支持新开标签页跳转至 `https://github.com/lijianqiao`；
+ * - 底部版权信息简洁克制：`© 2026 lijianqiao · AnqWorks`，移除技术栈广告字样；
+ * - 自动兼容不带 `mailto:` 前缀的邮箱外链，避免相对路径 404。
  */
 import Link from "next/link"
 import type { Product, SiteProfile } from "@/lib/types"
@@ -13,7 +14,27 @@ interface MonumentalFooterProps {
   products: Product[]
 }
 
+const DEVELOPER_GITHUB = "https://github.com/lijianqiao"
+
+function normalizeSocialHref(url: string): string {
+  const trimmed = url.trim()
+  if (
+    !trimmed.startsWith("http://") &&
+    !trimmed.startsWith("https://") &&
+    !trimmed.startsWith("mailto:") &&
+    trimmed.includes("@")
+  ) {
+    return `mailto:${trimmed}`
+  }
+  return trimmed
+}
+
 export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
+  const developerName = profile.display_name?.trim() || "lijianqiao"
+  const bioSuffix = profile.bio_md
+    .replace(/^独立开发者(\s*(Anq|lijianqiao)（@lijianqiao）|\s*Anq|\s*lijianqiao)?[，,\s]*/i, "")
+    .trim()
+
   return (
     <footer className="w-full bg-[#181715] text-[#a09d96] pt-16 pb-12">
       <div className="wrap">
@@ -23,8 +44,17 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
               <BrandLogo size={28} variant="light" />
               <span>AnqWorks</span>
             </div>
-            <p className="text-[14px] leading-[1.6] text-[#a09d96]">
-              {profile.bio_md}
+            <p className="text-[14px] leading-[1.65] text-[#a09d96]">
+              独立开发者{" "}
+              <a
+                href={DEVELOPER_GITHUB}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#faf9f5] underline underline-offset-4 decoration-[#cc785c]/70 hover:text-[#cc785c] transition-colors font-medium"
+              >
+                {developerName}
+              </a>
+              {bioSuffix ? `，${bioSuffix}` : "。"}
             </p>
           </div>
 
@@ -52,18 +82,22 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
           <div className="md:col-span-3 space-y-3">
             <div className="caption-upper text-[#faf9f5]">STUDIO</div>
             <ul className="space-y-2.5 text-[14px]">
-              {profile.social_links.map((link) => (
-                <li key={`${link.label}-${link.url}`}>
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#faf9f5] transition-colors"
-                  >
-                    {link.label} ↗
-                  </a>
-                </li>
-              ))}
+              {profile.social_links.map((link) => {
+                const href = normalizeSocialHref(link.url)
+                const isHttp = href.startsWith("http")
+                return (
+                  <li key={`${link.label}-${link.url}`}>
+                    <a
+                      href={href}
+                      target={isHttp ? "_blank" : undefined}
+                      rel={isHttp ? "noopener noreferrer" : undefined}
+                      className="hover:text-[#faf9f5] transition-colors"
+                    >
+                      {link.label} {isHttp ? "↗" : ""}
+                    </a>
+                  </li>
+                )
+              })}
               <li>
                 <Link
                   href="/#writing"
@@ -84,11 +118,10 @@ export function MonumentalFooter({ profile, products }: MonumentalFooterProps) {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-wrap items-center justify-between gap-3 text-[12px] tabular-mono text-[#8e8b82]">
+        <div className="pt-6 text-[12px] tabular-mono text-[#8e8b82]">
           <span>
-            © {new Date().getFullYear()} {profile.display_name} · AnqWorks
+            © {new Date().getFullYear()} {developerName} · AnqWorks
           </span>
-          <span>Rust Axum · Next.js · Supabase</span>
         </div>
       </div>
     </footer>

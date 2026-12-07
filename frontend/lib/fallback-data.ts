@@ -5,10 +5,10 @@ import type { Post, Product, ProductDetail, SiteProfile } from "./types"
 
 export const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
-  display_name: "Anq",
+  display_name: "lijianqiao",
   headline: "专注 Rust 原生桌面工具与 Python 网络自动化工程。",
   bio_md:
-    "独立开发者 Anq（@lijianqiao），主攻 Rust 原生桌面效率工具、Python FastAPI / Django 全栈与企业级网络自动化。偏爱克制、轻快、开箱即用的软件体验。",
+    "独立开发者，主攻 Rust 原生桌面效率工具、Python FastAPI / Django 全栈与企业级网络自动化。偏爱克制、轻快、开箱即用的软件体验。",
   avatar_url: "",
   status_text: "ZephBar v0.2.4 · 独立开发工作室",
   social_links: [
