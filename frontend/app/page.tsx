@@ -1,19 +1,40 @@
-import { Button } from "@/components/ui/button"
+/**
+ * 前台主叙事首页（Server Component）
+ *
+ * 数据流：
+ * - 在服务端并行请求 Rust Axum 公开只读接口（`/api/v1/profile`、`/api/v1/products`、`/api/v1/posts`）；
+ * - 任一请求失败（例如离线构建期）时自动使用 `fallback-data.ts` 兜底，保证首屏完整渲染；
+ * - 设置 `dynamic = "force-dynamic"` 确保单人后台更新后刷新前台立即可见最新内容。
+ */
+import {
+  fetchPublicPosts,
+  fetchPublicProducts,
+  fetchPublicProfile,
+} from "@/lib/api"
+import {
+  FALLBACK_POSTS,
+  FALLBACK_PRODUCTS,
+  FALLBACK_PROFILE,
+} from "@/lib/fallback-data"
+import { HomeClient } from "@/components/home/home-client"
 
-export default function Page() {
-  return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
-  )
+export const dynamic = "force-dynamic"
+
+export default async function HomePage() {
+  const [profileRes, productsRes, postsRes] = await Promise.allSettled([
+    fetchPublicProfile(),
+    fetchPublicProducts(),
+    fetchPublicPosts({ limit: 30 }),
+  ])
+
+  const profile =
+    profileRes.status === "fulfilled" ? profileRes.value : FALLBACK_PROFILE
+  const products =
+    productsRes.status === "fulfilled" && productsRes.value.length > 0
+      ? productsRes.value
+      : FALLBACK_PRODUCTS
+  const posts =
+    postsRes.status === "fulfilled" ? postsRes.value : FALLBACK_POSTS
+
+  return <HomeClient profile={profile} products={products} posts={posts} />
 }

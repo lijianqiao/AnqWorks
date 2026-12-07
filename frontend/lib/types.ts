@@ -1,0 +1,137 @@
+/**
+ * AnqWorks 前后端共享数据类型定义（严格对齐 backend/src/models/mod.rs）
+ */
+
+export interface SocialLink {
+  label: string
+  url: string
+}
+
+export interface SiteProfile {
+  id: number
+  display_name: string
+  headline: string
+  bio_md: string
+  avatar_url: string
+  status_text: string
+  social_links: SocialLink[]
+  updated_at: string
+}
+
+export type ProductStatus = "published" | "beta" | "wip"
+
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  summary: string
+  description_md: string
+  status: ProductStatus
+  platforms: string[]
+  github_repo: string
+  download_url: string
+  cover_url: string
+  model_url: string
+  latest_version: string
+  sort_order: number
+  is_published: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminProductItem extends Product {
+  release_count: number
+}
+
+export interface Release {
+  id: string
+  product_id: string
+  version: string
+  release_date: string
+  changelog_md: string
+  release_url: string
+  created_at: string
+}
+
+export interface ProductDetail extends Product {
+  releases: Release[]
+}
+
+export type PostKind = "article" | "note"
+
+export interface Post {
+  id: string
+  slug: string
+  title: string
+  kind: PostKind
+  summary: string
+  content_md: string
+  tags: string[]
+  is_published: boolean
+  is_pinned: boolean
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AuthMe {
+  authenticated: boolean
+  github_id: number
+  login: string
+}
+
+export interface SyncGithubResult {
+  synced_count: number
+  latest_version: string | null
+  download_url: string | null
+}
+
+export interface UploadResult {
+  url: string
+  path: string
+  content_type: string
+  size_bytes: number
+}
+
+export interface UpdateProfileInput {
+  display_name: string
+  headline: string
+  bio_md: string
+  avatar_url: string
+  status_text: string
+  social_links: SocialLink[]
+}
+
+export interface UpsertProductInput {
+  slug: string
+  name: string
+  summary: string
+  description_md: string
+  status: ProductStatus
+  platforms: string[]
+  github_repo: string
+  download_url: string
+  cover_url: string
+  model_url: string
+  latest_version: string
+  sort_order: number
+  is_published: boolean
+}
+
+export interface UpsertReleaseInput {
+  version: string
+  release_date?: string
+  changelog_md: string
+  release_url: string
+}
+
+export interface UpsertPostInput {
+  slug: string
+  title: string
+  kind: PostKind
+  summary: string
+  content_md: string
+  tags: string[]
+  is_published: boolean
+  is_pinned: boolean
+}

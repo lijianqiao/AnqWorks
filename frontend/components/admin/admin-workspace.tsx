@@ -1,0 +1,1306 @@
+"use client"
+
+/**
+ * 单人极简三栏管理后台（Apple Notes × Linear 风格）
+ *
+ * 数据流说明：
+ * 1. 挂载时通过 `fetchAuthMe()` 验证 HttpOnly Cookie 登录态，未登录则跳转 `/admin/login`；
+ * 2. 并行拉取产品列表、文章/随笔列表与站点资料；
+ * 3. 所有保存/删除/同步/上传操作直连 Rust Axum `/api/v1/admin/*`，后端写后自动清空只读缓存，
+ *    返回前台即可看到实时更新。
+ */
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useState } from "react"
+
+import { MarkdownView } from "@/components/content/markdown-view"
+import {
+  ApiError,
+  createAdminPost,
+  createAdminProduct,
+  createAdminRelease,
+  deleteAdminPost,
+  deleteAdminProduct,
+  deleteAdminRelease,
+  fetchAdminPosts,
+  fetchAdminProducts,
+  fetchAdminReleases,
+  fetchAuthMe,
+  fetchPublicProfile,
+  postLogout,
+  syncProductGithubReleases,
+  updateAdminPost,
+  updateAdminProduct,
+  updateAdminProfile,
+  uploadAdminAsset,
+} from "@/lib/api"
+import type {
+  AdminProductItem,
+  AuthMe,
+  Post,
+  PostKind,
+  ProductStatus,
+  Release,
+  SocialLink,
+} from "@/lib/types"
+
+type AdminTab = "products" | "posts" | "profile"
+
+const EMPTY_PRODUCT_FORM = {
+  slug: "",
+  name: "",
+  summary: "",
+  description_md: "",
+  status: "wip" as ProductStatus,
+  platformsText: "Windows 11, macOS 14+",
+  github_repo: "",
+  download_url: "",
+  cover_url: "",
+  model_url: "",
+  latest_version: "",
+  sort_order: 100,
+  is_published: false,
+}
+
+const EMPTY_POST_FORM = {
+  slug: "",
+  title: "",
+  kind: "article" as PostKind,
+  summary: "",
+  content_md: "",
+  tagsText: "",
+  is_published: false,
+  is_pinned: false,
+}
+
+export function AdminWorkspace() {
+  const router = useRouter()
+  const [auth, setAuth] = useState<AuthMe | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState<AdminTab>("products")
+  const [toast, setToast] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  // 数据状态
+  const [products, setProducts] = useState<AdminProductItem[]>([])
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM)
+  const [releases, setReleases] = useState<Release[]>([])
+  const [newRelVersion, setNewRelVersion] = useState("")
+  const [newRelUrl, setNewRelUrl] = useState("")
+  const [newRelLog, setNewRelLog] = useState("")
+  const [previewProductMd, setPreviewProductMd] = useState(false)
+
+  const [posts, setPosts] = useState<Post[]>([])
+  const [postFilter, setPostFilter] = useState<"all" | PostKind>("all")
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
+  const [postForm, setPostForm] = useState(EMPTY_POST_FORM)
+  const [previewPostMd, setPreviewPostMd] = useState(false)
+
+  // 苹果备忘录式快捷随笔
+  const [quickNote, setQuickNote] = useState("")
+  const [quickTag, setQuickTag] = useState("devlog")
+
+  // 个人资料
+  const [profileForm, setProfileForm] = useState({
+    display_name: "Anq",
+    headline: "",
+    status_text: "",
+    avatar_url: "",
+    bio_md: "",
+    social_links: [] as SocialLink[],
+  })
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev))
+    }, 3000)
+  }, [])
+
+  const loadAll = useCallback(async () => {
+    const [prodList, postList, prof] = await Promise.all([
+      fetchAdminProducts(),
+      fetchAdminPosts(),
+      fetchPublicProfile(),
+    ])
+    setProducts(prodList)
+    setPosts(postList)
+    setProfileForm({
+      display_name: prof.display_name,
+      headline: prof.headline,
+      status_text: prof.status_text,
+      avatar_url: prof.avatar_url,
+      bio_md: prof.bio_md,
+      social_links: prof.social_links ?? [],
+    })
+    return { prodList, postList }
+  }, [])
+
+  const selectProduct = useCallback(async (item: AdminProductItem) => {
+    setSelectedProductId(item.id)
+    setProductForm({
+      slug: item.slug,
+      name: item.name,
+      summary: item.summary,
+      description_md: item.description_md,
+      status: item.status,
+      platformsText: item.platforms.join(", "),
+      github_repo: item.github_repo,
+      download_url: item.download_url,
+      cover_url: item.cover_url,
+      model_url: item.model_url,
+      latest_version: item.latest_version,
+      sort_order: item.sort_order,
+      is_published: item.is_published,
+    })
+    try {
+      const rels = await fetchAdminReleases(item.id)
+      setReleases(rels)
+    } catch {
+      setReleases([])
+    }
+  }, [])
+
+  const selectPost = useCallback((post: Post) => {
+    setSelectedPostId(post.id)
+    setPostForm({
+      slug: post.slug,
+      title: post.title,
+      kind: post.kind,
+      summary: post.summary,
+      content_md: post.content_md,
+      tagsText: post.tags.join(", "),
+      is_published: post.is_published,
+      is_pinned: post.is_pinned,
+    })
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    async function boot() {
+      try {
+        const me = await fetchAuthMe()
+        if (!active) return
+        setAuth(me)
+        const { prodList, postList } = await loadAll()
+        if (!active) return
+        if (prodList[0]) await selectProduct(prodList[0])
+        if (postList[0]) selectPost(postList[0])
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          router.replace("/admin/login")
+          return
+        }
+        notify(err instanceof Error ? err.message : "加载后台数据失败")
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    boot()
+    return () => {
+      active = false
+    }
+  }, [loadAll, notify, router, selectPost, selectProduct])
+
+  async function handleSaveProduct() {
+    setBusy(true)
+    try {
+      const payload = {
+        slug: productForm.slug.trim(),
+        name: productForm.name.trim(),
+        summary: productForm.summary,
+        description_md: productForm.description_md,
+        status: productForm.status,
+        platforms: productForm.platformsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        github_repo: productForm.github_repo.trim(),
+        download_url: productForm.download_url.trim(),
+        cover_url: productForm.cover_url.trim(),
+        model_url: productForm.model_url.trim(),
+        latest_version: productForm.latest_version.trim(),
+        sort_order: Number(productForm.sort_order) || 100,
+        is_published: productForm.is_published,
+      }
+      const saved = selectedProductId
+        ? await updateAdminProduct(selectedProductId, payload)
+        : await createAdminProduct(payload)
+
+      const { prodList } = await loadAll()
+      const found = prodList.find((p) => p.id === saved.id)
+      if (found) await selectProduct(found)
+      notify("作品已保存，前台缓存已实时刷新")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "保存作品失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleDeleteProduct() {
+    if (!selectedProductId) return
+    if (!window.confirm("确认删除该作品及其全部版本日志？此操作不可撤销。")) return
+    setBusy(true)
+    try {
+      await deleteAdminProduct(selectedProductId)
+      const { prodList } = await loadAll()
+      if (prodList[0]) {
+        await selectProduct(prodList[0])
+      } else {
+        setSelectedProductId(null)
+        setProductForm(EMPTY_PRODUCT_FORM)
+        setReleases([])
+      }
+      notify("已删除作品")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "删除失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSyncGithub() {
+    if (!selectedProductId) return
+    setBusy(true)
+    try {
+      const res = await syncProductGithubReleases(selectedProductId)
+      const { prodList } = await loadAll()
+      const found = prodList.find((p) => p.id === selectedProductId)
+      if (found) await selectProduct(found)
+      notify(`已同步 ${res.synced_count} 条 GitHub Releases`)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "同步 GitHub Releases 失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleAddRelease() {
+    if (!selectedProductId || !newRelVersion.trim()) return
+    setBusy(true)
+    try {
+      await createAdminRelease(selectedProductId, {
+        version: newRelVersion.trim(),
+        release_url: newRelUrl.trim(),
+        changelog_md: newRelLog,
+      })
+      setNewRelVersion("")
+      setNewRelUrl("")
+      setNewRelLog("")
+      const rels = await fetchAdminReleases(selectedProductId)
+      setReleases(rels)
+      await loadAll()
+      notify("已新增版本日志")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "新增版本失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleDeleteRelease(releaseId: string) {
+    if (!selectedProductId) return
+    setBusy(true)
+    try {
+      await deleteAdminRelease(selectedProductId, releaseId)
+      setReleases((prev) => prev.filter((r) => r.id !== releaseId))
+      notify("已删除版本记录")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "删除版本失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSavePost() {
+    setBusy(true)
+    try {
+      const payload = {
+        slug: postForm.slug.trim(),
+        title: postForm.title.trim(),
+        kind: postForm.kind,
+        summary: postForm.summary,
+        content_md: postForm.content_md,
+        tags: postForm.tagsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        is_published: postForm.is_published,
+        is_pinned: postForm.is_pinned,
+      }
+      const saved = selectedPostId
+        ? await updateAdminPost(selectedPostId, payload)
+        : await createAdminPost(payload)
+
+      const { postList } = await loadAll()
+      const found = postList.find((p) => p.id === saved.id)
+      if (found) selectPost(found)
+      notify("内容已保存，前台实时同步")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "保存内容失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleDeletePost() {
+    if (!selectedPostId) return
+    if (!window.confirm("确认删除该篇文章/随笔？")) return
+    setBusy(true)
+    try {
+      await deleteAdminPost(selectedPostId)
+      const { postList } = await loadAll()
+      if (postList[0]) {
+        selectPost(postList[0])
+      } else {
+        setSelectedPostId(null)
+        setPostForm(EMPTY_POST_FORM)
+      }
+      notify("已删除内容")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "删除失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleQuickNotePublish() {
+    if (!quickNote.trim()) return
+    setBusy(true)
+    try {
+      await createAdminPost({
+        slug: "",
+        title: "",
+        kind: "note",
+        summary: "",
+        content_md: quickNote.trim(),
+        tags: quickTag
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        is_published: true,
+        is_pinned: false,
+      })
+      setQuickNote("")
+      await loadAll()
+      notify("随笔已发布到前台")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "发布随笔失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSaveProfile() {
+    setBusy(true)
+    try {
+      await updateAdminProfile(profileForm)
+      notify("个人资料已更新")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "保存资料失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUpload(
+    file: File | undefined,
+    folder: "covers" | "posts" | "models",
+    onUrl: (url: string) => void
+  ) {
+    if (!file) return
+    setBusy(true)
+    try {
+      const res = await uploadAdminAsset(file, folder)
+      onUrl(res.url)
+      notify(`上传成功 (${(res.size_bytes / 1024).toFixed(1)} KB)`)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "上传失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleLogout() {
+    await postLogout()
+    router.replace("/admin/login")
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F5F5F2] flex items-center justify-center tabular-mono text-xs text-[#5C7469]">
+        VERIFYING ADMIN SESSION...
+      </div>
+    )
+  }
+
+  if (!auth) return null
+
+  const filteredPosts =
+    postFilter === "all" ? posts : posts.filter((p) => p.kind === postFilter)
+
+  return (
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F5F5F2] text-[#0A5D3A]">
+      {/* 左栏：深森林绿极简侧栏 */}
+      <aside className="lg:col-span-2 bg-[#0A5D3A] text-[#F5F5F2] p-6 flex flex-col justify-between gap-8">
+        <div className="space-y-8">
+          <div className="flex items-center justify-between">
+            <Link href="/" className="font-semibold text-sm tracking-tight">
+              AnqWorks
+            </Link>
+            <span className="px-1.5 py-0.5 rounded bg-[#E1F45B] text-[#0A5D3A] tabular-mono text-[10px] font-bold">
+              ADMIN
+            </span>
+          </div>
+
+          <nav className="space-y-1 text-sm">
+            {(
+              [
+                ["products", "作品与版本", products.length],
+                ["posts", "文章与随笔", posts.length],
+                ["profile", "个人资料", 1],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={`w-full px-3 py-2 rounded-md text-left flex items-center justify-between text-sm ${
+                  tab === key
+                    ? "bg-[#E1F45B] text-[#0A5D3A] font-semibold"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span>{label}</span>
+                <span className="tabular-mono text-xs opacity-75">{count}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="space-y-3 pt-4 border-t border-white/15 text-xs">
+          <div className="flex items-center gap-2 tabular-mono text-[#E1F45B]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E1F45B]" />
+            <span>@{auth.login}</span>
+          </div>
+          <div className="flex items-center justify-between text-white/75">
+            <Link href="/" className="hover:text-[#E1F45B]">
+              前台 ↗
+            </Link>
+            <button onClick={handleLogout} className="hover:text-[#FF5A1E]">
+              退出
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* 中栏：内容列表 + 苹果备忘录式快捷发随笔 */}
+      <section className="lg:col-span-4 border-r border-[#0A5D3A]/14 p-6 flex flex-col justify-between gap-6">
+        <div className="space-y-5">
+          {tab === "products" && (
+            <>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-lg font-bold">作品与版本</h1>
+                  <p className="tabular-mono text-[11px] text-[#5C7469]">
+                    {products.length} ITEMS
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedProductId(null)
+                    setProductForm(EMPTY_PRODUCT_FORM)
+                    setReleases([])
+                  }}
+                  className="press-btn px-3 py-1.5 rounded-md bg-[#0A5D3A] text-white text-xs"
+                >
+                  + 新建作品
+                </button>
+              </div>
+              <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12">
+                {products.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => selectProduct(p)}
+                    className={`w-full text-left py-3.5 px-3 flex items-center justify-between gap-3 ${
+                      selectedProductId === p.id
+                        ? "bg-[#E1F45B]/55 rounded-lg"
+                        : "hover:bg-[#0A5D3A]/5"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm truncate">
+                          {p.name}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded tabular-mono text-[10px] font-bold ${
+                            p.status === "published"
+                              ? "bg-[#E1F45B] text-[#0A5D3A]"
+                              : p.status === "beta"
+                                ? "bg-[#FF5A1E] text-white"
+                                : "bg-[#EAEAE4] text-[#5C7469]"
+                          }`}
+                        >
+                          {p.latest_version || p.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="tabular-mono text-[11px] text-[#5C7469] truncate">
+                        /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
+                        {p.release_count} 版本
+                      </div>
+                    </div>
+                    <span className="tabular-mono text-xs text-[#5C7469]">
+                      →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "posts" && (
+            <>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-lg font-bold">文章与随笔</h1>
+                  <div className="flex gap-2 pt-1 text-xs">
+                    {(["all", "article", "note"] as const).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setPostFilter(f)}
+                        className={`px-2 py-0.5 rounded tabular-mono ${
+                          postFilter === f
+                            ? "bg-[#E1F45B] text-[#0A5D3A] font-bold"
+                            : "text-[#5C7469]"
+                        }`}
+                      >
+                        {f === "all" ? "全部" : f === "article" ? "长文" : "随笔"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedPostId(null)
+                    setPostForm(EMPTY_POST_FORM)
+                  }}
+                  className="press-btn px-3 py-1.5 rounded-md bg-[#0A5D3A] text-white text-xs"
+                >
+                  + 新建
+                </button>
+              </div>
+              <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12 max-h-[420px] overflow-y-auto">
+                {filteredPosts.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => selectPost(p)}
+                    className={`w-full text-left py-3.5 px-3 space-y-1 ${
+                      selectedPostId === p.id
+                        ? "bg-[#E1F45B]/55 rounded-lg"
+                        : "hover:bg-[#0A5D3A]/5"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-sm truncate">
+                        {p.title}
+                      </span>
+                      <span className="tabular-mono text-[10px] text-[#5C7469] shrink-0">
+                        {p.kind === "article" ? "长文" : "随笔"}
+                      </span>
+                    </div>
+                    <div className="tabular-mono text-[11px] text-[#5C7469] flex gap-2">
+                      <span>{p.is_published ? "已发布" : "草稿"}</span>
+                      {p.is_pinned && (
+                        <span className="text-[#FF5A1E] font-bold">置顶</span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "profile" && (
+            <div className="space-y-2">
+              <h1 className="text-lg font-bold">站点与个人资料</h1>
+              <p className="text-xs text-[#5C7469] leading-relaxed">
+                修改右侧个人简介、状态标语和外链后点保存，前台首页与页脚立即同步更新。
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* 底部常驻：随手发一条随笔 */}
+        <div className="pt-4 border-t border-[#0A5D3A]/14 space-y-2.5">
+          <div className="tabular-mono text-[11px] text-[#5C7469]">
+            QUICK NOTE · 随手发一条随笔
+          </div>
+          <textarea
+            rows={3}
+            value={quickNote}
+            onChange={(e) => setQuickNote(e.target.value)}
+            placeholder="记一句此刻的开发想法，点发布立即上首页…"
+            className="w-full rounded-lg bg-white border border-[#0A5D3A]/18 p-3 text-sm text-[#0A5D3A] focus:outline-none"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <input
+              value={quickTag}
+              onChange={(e) => setQuickTag(e.target.value)}
+              placeholder="标签，逗号分隔"
+              className="w-36 px-2.5 py-1 rounded bg-white border border-[#0A5D3A]/15 tabular-mono text-xs"
+            />
+            <button
+              disabled={busy || !quickNote.trim()}
+              onClick={handleQuickNotePublish}
+              className="press-btn px-4 py-1.5 rounded-md bg-[#FF5A1E] text-white text-xs font-medium disabled:opacity-50"
+            >
+              发布随笔
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 右栏：纯白无干扰编辑区 */}
+      <section className="lg:col-span-6 bg-white p-6 sm:p-10 overflow-y-auto">
+        {tab === "products" && (
+          <div className="max-w-2xl space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#0A5D3A]/12">
+              <h2 className="text-lg font-bold">
+                {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
+              </h2>
+              <div className="flex items-center gap-2">
+                {selectedProductId && (
+                  <button
+                    disabled={busy}
+                    onClick={handleSyncGithub}
+                    className="press-btn px-3 py-1.5 rounded-md bg-[#E1F45B] text-[#0A5D3A] text-xs font-semibold disabled:opacity-50"
+                  >
+                    一键同步 GitHub Releases
+                  </button>
+                )}
+                <button
+                  onClick={() => setPreviewProductMd((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-md bg-[#F5F5F2] text-xs text-[#0A5D3A]"
+                >
+                  {previewProductMd ? "返回编辑" : "预览 MD"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">名称</span>
+                <input
+                  value={productForm.name}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, name: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">URL Slug</span>
+                <input
+                  value={productForm.slug}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, slug: e.target.value })
+                  }
+                  placeholder="zephbar"
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">状态</span>
+                <select
+                  value={productForm.status}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      status: e.target.value as ProductStatus,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                >
+                  <option value="published">已发布 (published)</option>
+                  <option value="beta">Beta 测试 (beta)</option>
+                  <option value="wip">开发中 (wip)</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">
+                  最新版本号 / 排序权重
+                </span>
+                <div className="flex gap-2">
+                  <input
+                    value={productForm.latest_version}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        latest_version: e.target.value,
+                      })
+                    }
+                    placeholder="v1.4.2"
+                    className="flex-1 px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                  />
+                  <input
+                    type="number"
+                    value={productForm.sort_order}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        sort_order: Number(e.target.value),
+                      })
+                    }
+                    className="w-20 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm tabular-mono"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-[#5C7469]">一句话简介</span>
+              <input
+                value={productForm.summary}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, summary: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">
+                  GitHub 仓库 (owner/repo)
+                </span>
+                <input
+                  value={productForm.github_repo}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      github_repo: e.target.value,
+                    })
+                  }
+                  placeholder="anq/zephbar"
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">
+                  支持平台（逗号分隔）
+                </span>
+                <input
+                  value={productForm.platformsText}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      platformsText: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-[#5C7469]">
+                GitHub Releases 下载直链
+              </span>
+              <input
+                value={productForm.download_url}
+                onChange={(e) =>
+                  setProductForm({
+                    ...productForm,
+                    download_url: e.target.value,
+                  })
+                }
+                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <span className="text-xs text-[#5C7469]">封面图 URL</span>
+                <div className="flex gap-2">
+                  <input
+                    value={productForm.cover_url}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        cover_url: e.target.value,
+                      })
+                    }
+                    className="flex-1 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  />
+                  <label className="px-2.5 py-2 rounded-md bg-[#EAEAE4] text-xs cursor-pointer shrink-0">
+                    上传图
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleUpload(e.target.files?.[0], "covers", (url) =>
+                          setProductForm((prev) => ({ ...prev, cover_url: url }))
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs text-[#5C7469]">
+                  3D .glb 模型 URL（可选 ≤ 3MB）
+                </span>
+                <div className="flex gap-2">
+                  <input
+                    value={productForm.model_url}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        model_url: e.target.value,
+                      })
+                    }
+                    className="flex-1 px-2.5 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  />
+                  <label className="px-2.5 py-2 rounded-md bg-[#EAEAE4] text-xs cursor-pointer shrink-0">
+                    传 GLB
+                    <input
+                      type="file"
+                      accept=".glb"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleUpload(e.target.files?.[0], "models", (url) =>
+                          setProductForm((prev) => ({ ...prev, model_url: url }))
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs text-[#5C7469]">详细介绍（Markdown）</span>
+              {previewProductMd ? (
+                <div className="rounded-lg bg-[#F5F5F2] p-5 border border-[#0A5D3A]/15">
+                  <MarkdownView content={productForm.description_md} />
+                </div>
+              ) : (
+                <textarea
+                  rows={6}
+                  value={productForm.description_md}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      description_md: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm leading-relaxed"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={productForm.is_published}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      is_published: e.target.checked,
+                    })
+                  }
+                />
+                <span>在前台公开展示</span>
+              </label>
+
+              <div className="flex items-center gap-3">
+                {selectedProductId && (
+                  <button
+                    disabled={busy}
+                    onClick={handleDeleteProduct}
+                    className="text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                  >
+                    删除作品
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={handleSaveProduct}
+                  className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+                >
+                  保存并更新前台
+                </button>
+              </div>
+            </div>
+
+            {/* 版本记录管理 */}
+            {selectedProductId && (
+              <div className="pt-6 border-t border-[#0A5D3A]/14 space-y-4">
+                <h3 className="text-sm font-bold tabular-mono">
+                  RELEASES · 版本更新日志 ({releases.length})
+                </h3>
+                <div className="rounded-lg bg-[#F5F5F2] p-4 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      value={newRelVersion}
+                      onChange={(e) => setNewRelVersion(e.target.value)}
+                      placeholder="版本号（如 v1.5.0）"
+                      className="px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs tabular-mono"
+                    />
+                    <input
+                      value={newRelUrl}
+                      onChange={(e) => setNewRelUrl(e.target.value)}
+                      placeholder="GitHub Release 链接"
+                      className="px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs tabular-mono"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={newRelLog}
+                    onChange={(e) => setNewRelLog(e.target.value)}
+                    placeholder="更新日志 Markdown（如 - 新增：...）"
+                    className="w-full px-3 py-1.5 rounded bg-white border border-[#0A5D3A]/15 text-xs"
+                  />
+                  <button
+                    disabled={busy || !newRelVersion.trim()}
+                    onClick={handleAddRelease}
+                    className="press-btn px-3.5 py-1.5 rounded bg-[#0A5D3A] text-white text-xs disabled:opacity-50"
+                  >
+                    + 手动添加版本
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#0A5D3A]/12 border-y border-[#0A5D3A]/12">
+                  {releases.map((r) => (
+                    <div
+                      key={r.id}
+                      className="py-3 flex items-start justify-between gap-4 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 tabular-mono">
+                          <span className="font-bold">{r.version}</span>
+                          <span className="text-[#5C7469]">
+                            {r.release_date}
+                          </span>
+                        </div>
+                        <p className="text-[#234235] whitespace-pre-line">
+                          {r.changelog_md}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteRelease(r.id)}
+                        className="text-[#5C7469] hover:text-[#FF5A1E] shrink-0"
+                      >
+                        删除
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "posts" && (
+          <div className="max-w-2xl space-y-5">
+            <div className="flex items-center justify-between pb-4 border-b border-[#0A5D3A]/12">
+              <h2 className="text-lg font-bold">
+                {selectedPostId ? "编辑内容" : "新建文章 / 随笔"}
+              </h2>
+              <div className="flex items-center gap-2">
+                <label className="px-2.5 py-1.5 rounded-md bg-[#EAEAE4] text-xs cursor-pointer">
+                  插入图片
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) =>
+                      handleUpload(e.target.files?.[0], "posts", (url) =>
+                        setPostForm((prev) => ({
+                          ...prev,
+                          content_md: `${prev.content_md}\n\n![image](${url})\n`,
+                        }))
+                      )
+                    }
+                  />
+                </label>
+                <button
+                  onClick={() => setPreviewPostMd((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-md bg-[#F5F5F2] text-xs"
+                >
+                  {previewPostMd ? "返回编辑" : "预览 MD"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="sm:col-span-2 block space-y-1">
+                <span className="text-xs text-[#5C7469]">标题</span>
+                <input
+                  value={postForm.title}
+                  onChange={(e) =>
+                    setPostForm({ ...postForm, title: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">类型</span>
+                <select
+                  value={postForm.kind}
+                  onChange={(e) =>
+                    setPostForm({
+                      ...postForm,
+                      kind: e.target.value as PostKind,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                >
+                  <option value="article">长文 (article)</option>
+                  <option value="note">随笔 (note)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">
+                  URL Slug（随笔可留空自动生成）
+                </span>
+                <input
+                  value={postForm.slug}
+                  onChange={(e) =>
+                    setPostForm({ ...postForm, slug: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">标签（逗号分隔）</span>
+                <input
+                  value={postForm.tagsText}
+                  onChange={(e) =>
+                    setPostForm({ ...postForm, tagsText: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                />
+              </label>
+            </div>
+
+            {postForm.kind === "article" && (
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">摘要</span>
+                <input
+                  value={postForm.summary}
+                  onChange={(e) =>
+                    setPostForm({ ...postForm, summary: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                />
+              </label>
+            )}
+
+            <div className="space-y-1.5">
+              <span className="text-xs text-[#5C7469]">正文（Markdown）</span>
+              {previewPostMd ? (
+                <div className="rounded-lg bg-[#F5F5F2] p-5 border border-[#0A5D3A]/15 min-h-[240px]">
+                  <MarkdownView content={postForm.content_md} />
+                </div>
+              ) : (
+                <textarea
+                  rows={12}
+                  value={postForm.content_md}
+                  onChange={(e) =>
+                    setPostForm({ ...postForm, content_md: e.target.value })
+                  }
+                  className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm leading-relaxed tabular-mono"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <div className="flex items-center gap-5 text-sm">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={postForm.is_published}
+                    onChange={(e) =>
+                      setPostForm({
+                        ...postForm,
+                        is_published: e.target.checked,
+                      })
+                    }
+                  />
+                  <span>已发布</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={postForm.is_pinned}
+                    onChange={(e) =>
+                      setPostForm({ ...postForm, is_pinned: e.target.checked })
+                    }
+                  />
+                  <span>置顶</span>
+                </label>
+              </div>
+              <div className="flex items-center gap-3">
+                {selectedPostId && (
+                  <button
+                    disabled={busy}
+                    onClick={handleDeletePost}
+                    className="text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                  >
+                    删除
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={handleSavePost}
+                  className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+                >
+                  保存并同步前台
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "profile" && (
+          <div className="max-w-2xl space-y-5">
+            <h2 className="text-lg font-bold pb-4 border-b border-[#0A5D3A]/12">
+              编辑站点个人资料
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">显示名称</span>
+                <input
+                  value={profileForm.display_name}
+                  onChange={(e) =>
+                    setProfileForm({
+                      ...profileForm,
+                      display_name: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#5C7469]">状态角标</span>
+                <input
+                  value={profileForm.status_text}
+                  onChange={(e) =>
+                    setProfileForm({
+                      ...profileForm,
+                      status_text: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs text-[#5C7469]">首页副标题</span>
+              <input
+                value={profileForm.headline}
+                onChange={(e) =>
+                  setProfileForm({ ...profileForm, headline: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-[#5C7469]">个人简介（Markdown）</span>
+              <textarea
+                rows={5}
+                value={profileForm.bio_md}
+                onChange={(e) =>
+                  setProfileForm({ ...profileForm, bio_md: e.target.value })
+                }
+                className="w-full px-3 py-2.5 rounded-md bg-[#F5F5F2] border border-[#0A5D3A]/15 text-sm"
+              />
+            </label>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[#5C7469]">社交与外链</span>
+                <button
+                  onClick={() =>
+                    setProfileForm((prev) => ({
+                      ...prev,
+                      social_links: [
+                        ...prev.social_links,
+                        { label: "", url: "" },
+                      ],
+                    }))
+                  }
+                  className="text-xs text-[#FF5A1E] font-medium"
+                >
+                  + 新增外链
+                </button>
+              </div>
+              {profileForm.social_links.map((link, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <input
+                    value={link.label}
+                    placeholder="名称"
+                    onChange={(e) => {
+                      const next = [...profileForm.social_links]
+                      next[idx] = { ...next[idx], label: e.target.value }
+                      setProfileForm({ ...profileForm, social_links: next })
+                    }}
+                    className="w-32 px-2.5 py-1.5 rounded bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs"
+                  />
+                  <input
+                    value={link.url}
+                    placeholder="https://..."
+                    onChange={(e) => {
+                      const next = [...profileForm.social_links]
+                      next[idx] = { ...next[idx], url: e.target.value }
+                      setProfileForm({ ...profileForm, social_links: next })
+                    }}
+                    className="flex-1 px-2.5 py-1.5 rounded bg-[#F5F5F2] border border-[#0A5D3A]/15 text-xs tabular-mono"
+                  />
+                  <button
+                    onClick={() =>
+                      setProfileForm({
+                        ...profileForm,
+                        social_links: profileForm.social_links.filter(
+                          (_, i) => i !== idx
+                        ),
+                      })
+                    }
+                    className="px-2 text-xs text-[#5C7469] hover:text-[#FF5A1E]"
+                  >
+                    删
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                disabled={busy}
+                onClick={handleSaveProfile}
+                className="press-btn px-5 py-2.5 rounded-lg bg-[#FF5A1E] text-white text-sm font-medium disabled:opacity-50"
+              >
+                保存资料
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-lg bg-[#0A5D3A] text-[#E1F45B] tabular-mono text-xs shadow-xl border border-[#E1F45B]/35">
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}

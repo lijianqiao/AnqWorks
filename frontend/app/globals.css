@@ -2,131 +2,262 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: var(--font-sans);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --font-heading: var(--font-geist), var(--font-noto-sc), sans-serif;
+  --font-sans: var(--font-geist), var(--font-noto-sc), sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
+/* Light Precision Studio Tokens (Micro-Warm Ceramic Off-White + Forest Green + Signal Orange + Acid Yellow) */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.148 0.004 228.8);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.148 0.004 228.8);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.148 0.004 228.8);
-    --primary: oklch(0.218 0.008 223.9);
-    --primary-foreground: oklch(0.987 0.002 197.1);
-    --secondary: oklch(0.963 0.002 197.1);
-    --secondary-foreground: oklch(0.218 0.008 223.9);
-    --muted: oklch(0.963 0.002 197.1);
-    --muted-foreground: oklch(0.56 0.021 213.5);
-    --accent: oklch(0.963 0.002 197.1);
-    --accent-foreground: oklch(0.218 0.008 223.9);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.925 0.005 214.3);
-    --input: oklch(0.925 0.005 214.3);
-    --ring: oklch(0.723 0.014 214.4);
-    --chart-1: oklch(0.871 0.15 154.449);
-    --chart-2: oklch(0.723 0.219 149.579);
-    --chart-3: oklch(0.627 0.194 149.214);
-    --chart-4: oklch(0.527 0.154 150.069);
-    --chart-5: oklch(0.448 0.119 151.328);
-    --radius: 0.45rem;
-    --sidebar: oklch(0.987 0.002 197.1);
-    --sidebar-foreground: oklch(0.148 0.004 228.8);
-    --sidebar-primary: oklch(0.218 0.008 223.9);
-    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-accent: oklch(0.963 0.002 197.1);
-    --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-    --sidebar-border: oklch(0.925 0.005 214.3);
-    --sidebar-ring: oklch(0.723 0.014 214.4);
-}
+  --bg-canvas: #f5f5f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eaeae4;
+  --brand-forest: #0a5d3a;
+  --brand-forest-deep: #063e26;
+  --ink-body: #234235;
+  --ink-muted: #5c7469;
+  --border-hairline: rgba(10, 93, 58, 0.14);
+  --border-strong: rgba(10, 93, 58, 0.28);
+  --accent-orange: #ff5a1e;
+  --accent-orange-hover: #e5480e;
+  --accent-yellow: #e1f45b;
+  --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-.dark {
-    --background: oklch(0.148 0.004 228.8);
-    --foreground: oklch(0.987 0.002 197.1);
-    --card: oklch(0.218 0.008 223.9);
-    --card-foreground: oklch(0.987 0.002 197.1);
-    --popover: oklch(0.218 0.008 223.9);
-    --popover-foreground: oklch(0.987 0.002 197.1);
-    --primary: oklch(0.925 0.005 214.3);
-    --primary-foreground: oklch(0.218 0.008 223.9);
-    --secondary: oklch(0.275 0.011 216.9);
-    --secondary-foreground: oklch(0.987 0.002 197.1);
-    --muted: oklch(0.275 0.011 216.9);
-    --muted-foreground: oklch(0.723 0.014 214.4);
-    --accent: oklch(0.275 0.011 216.9);
-    --accent-foreground: oklch(0.987 0.002 197.1);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.56 0.021 213.5);
-    --chart-1: oklch(0.871 0.15 154.449);
-    --chart-2: oklch(0.723 0.219 149.579);
-    --chart-3: oklch(0.627 0.194 149.214);
-    --chart-4: oklch(0.527 0.154 150.069);
-    --chart-5: oklch(0.448 0.119 151.328);
-    --sidebar: oklch(0.218 0.008 223.9);
-    --sidebar-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-accent: oklch(0.275 0.011 216.9);
-    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.56 0.021 213.5);
+  /* shadcn/ui semantic bridge */
+  --background: #f5f5f2;
+  --foreground: #0a5d3a;
+  --card: #ffffff;
+  --card-foreground: #0a5d3a;
+  --popover: #ffffff;
+  --popover-foreground: #0a5d3a;
+  --primary: #0a5d3a;
+  --primary-foreground: #f5f5f2;
+  --secondary: #eaeae4;
+  --secondary-foreground: #0a5d3a;
+  --muted: #eaeae4;
+  --muted-foreground: #5c7469;
+  --accent: #e1f45b;
+  --accent-foreground: #0a5d3a;
+  --destructive: #ff5a1e;
+  --border: rgba(10, 93, 58, 0.14);
+  --input: rgba(10, 93, 58, 0.2);
+  --ring: #ff5a1e;
+  --radius: 0.5rem;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
-  button:not(:disabled), [role="button"]:not(:disabled) {
-    cursor: pointer;
-    }
+    box-sizing: border-box;
+    border-color: var(--border-hairline);
+  }
   html {
-    @apply font-sans;
-    }
+    background-color: var(--bg-canvas);
+    color: var(--brand-forest);
+    scroll-behavior: auto;
+  }
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--brand-forest);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-orange);
+    outline-offset: 2px;
+  }
+}
+
+/* 等边距内容容器：导航、各屏内容与页脚严格对齐同一左右边线 */
+.wrap {
+  width: min(100% - 48px, 1280px);
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  .wrap {
+    width: min(100% - 128px, 1280px);
+  }
+}
+
+.tabular-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 零耗电低密度几何点阵（替代重型全屏粒子） */
+.dot-matrix-light {
+  background-image: radial-gradient(
+    rgba(10, 93, 58, 0.14) 1px,
+    transparent 1px
+  );
+  background-size: 28px 28px;
+}
+
+.dot-matrix-dark {
+  background-image: radial-gradient(
+    rgba(225, 244, 91, 0.14) 1px,
+    transparent 1px
+  );
+  background-size: 26px 26px;
+}
+
+/* 半透明毛玻璃顶栏（apple-design §12） */
+.nav-chrome {
+  background: rgba(245, 245, 242, 0.84);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+/* 悬停绘制 1px 下划线（motion.md） */
+.u-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.u-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 180ms var(--expo-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .u-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+/* 按压即时反馈（apple-design §1） */
+.press-btn {
+  transition:
+    transform 100ms var(--expo-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.press-btn:active {
+  transform: scale(0.97);
+}
+
+/* Bento 聚光灯发丝边框（纯 CSS --mx / --my，零 React 重渲染） */
+.spotlight-card {
+  position: relative;
+  border-radius: 16px;
+  background: rgba(6, 62, 38, 0.74);
+  border: 1px solid rgba(245, 245, 242, 0.13);
+  overflow: hidden;
+  transition: transform 200ms var(--expo-out);
+}
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    260px circle at var(--mx, -400px) var(--my, -400px),
+    rgba(225, 244, 91, 0.95),
+    rgba(255, 90, 30, 0.45) 45%,
+    transparent 75%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: var(--spot-op, 0);
+  transition: opacity 220ms ease;
+}
+.spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    240px circle at var(--mx, -400px) var(--my, -400px),
+    rgba(225, 244, 91, 0.11),
+    transparent 70%
+  );
+  pointer-events: none;
+  opacity: var(--spot-op, 0);
+  transition: opacity 220ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* 沙盒内存对比滑块 */
+input[type="range"].anq-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(10, 93, 58, 0.16);
+  height: 6px;
+  border-radius: 999px;
+}
+input[type="range"].anq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--accent-orange);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(255, 90, 30, 0.45);
+  cursor: pointer;
+}
+
+/* 系统减少动态效果降级（apple-design §14 + animate §7） */
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-card::before,
+  .spotlight-card::after {
+    display: none;
+  }
+  .press-btn,
+  .u-link::after {
+    transition: opacity 150ms ease !important;
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav-chrome {
+    background: var(--bg-canvas);
+    backdrop-filter: none;
+  }
 }
