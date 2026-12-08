@@ -144,6 +144,11 @@ async fn main() {
             post(handlers::admin_products::sync_github_releases),
         )
         .route(
+            "/api/v1/admin/products/{id}/pricing",
+            get(handlers::admin_products::get_product_pricing)
+                .put(handlers::admin_products::update_product_pricing),
+        )
+        .route(
             "/api/v1/admin/posts",
             get(handlers::admin_posts::list_posts).post(handlers::admin_posts::create_post),
         )

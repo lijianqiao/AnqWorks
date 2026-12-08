@@ -16,9 +16,11 @@ import type {
   PostKind,
   Product,
   ProductDetail,
+  ProductPricingConfig,
   Release,
   SiteProfile,
   SyncGithubResult,
+  UpdateProductPricingInput,
   UpdateProfileInput,
   UploadResult,
   UpsertPostInput,
@@ -196,6 +198,27 @@ export function syncProductGithubReleases(
   )
 }
 
+export function fetchAdminProductPricing(
+  productId: string
+): Promise<ProductPricingConfig> {
+  return request<ProductPricingConfig>(
+    `/api/v1/admin/products/${productId}/pricing`
+  )
+}
+
+export function updateAdminProductPricing(
+  productId: string,
+  input: UpdateProductPricingInput
+): Promise<ProductPricingConfig> {
+  return request<ProductPricingConfig>(
+    `/api/v1/admin/products/${productId}/pricing`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }
+  )
+}
+
 export function fetchAdminPosts(kind?: PostKind): Promise<Post[]> {
   const qs = kind ? `?kind=${kind}` : ""
   return request<Post[]>(`/api/v1/admin/posts${qs}`)
@@ -226,7 +249,7 @@ export function deleteAdminPost(id: string): Promise<{ ok: boolean }> {
 
 export function uploadAdminAsset(
   file: File,
-  folder: "covers" | "posts" | "models"
+  folder: "covers" | "posts" | "models" | "payments"
 ): Promise<UploadResult> {
   const fd = new FormData()
   fd.append("folder", folder)

@@ -46,19 +46,21 @@ function AltSpaceMacroPad({
   const altKeyRef = useRef<THREE.Group | null>(null)
   const spaceKeyRef = useRef<THREE.Group | null>(null)
   const islandRef = useRef<THREE.Group | null>(null)
-  const resultPillRef = useRef<THREE.Mesh | null>(null)
+  const resultPillRef = useRef<THREE.Group | null>(null)
   const pulseDotRef = useRef<THREE.Mesh | null>(null)
 
+  const elapsedTime = useRef(0)
   const idleAngle = useRef(0)
   const nextAutoPulse = useRef(2.4)
   const altTravel = useRef(0)
   const spaceTravel = useRef(0)
   const islandAwake = useRef(0)
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     const st = stateRef.current
     const dt = Math.min(delta, 0.05)
-    const now = state.clock.elapsedTime
+    elapsedTime.current += dt
+    const now = elapsedTime.current
 
     st.dragRotX = THREE.MathUtils.lerp(st.dragRotX, st.targetDragRotX, dt * 7.5)
     st.dragRotY = THREE.MathUtils.lerp(st.dragRotY, st.targetDragRotY, dt * 7.5)
@@ -321,14 +323,11 @@ function AltSpaceMacroPad({
         </mesh>
 
         {/* 奶油白搜索输入模拟光条 */}
-        <RoundedBox
-          ref={resultPillRef}
-          args={[0.92, 0.07, 0.03]}
-          radius={0.03}
-          position={[-0.32, 0.04, 0.078]}
-        >
-          <meshStandardMaterial color="#faf9f5" roughness={0.35} />
-        </RoundedBox>
+        <group ref={resultPillRef} position={[-0.32, 0.04, 0.078]}>
+          <RoundedBox args={[0.92, 0.07, 0.03]} radius={0.03}>
+            <meshStandardMaterial color="#faf9f5" roughness={0.35} />
+          </RoundedBox>
+        </group>
         <RoundedBox
           args={[0.56, 0.045, 0.025]}
           radius={0.02}

@@ -21,8 +21,9 @@ use crate::{
     db,
     error::{AppError, AppResult},
     models::{
-        AdminProductItem, Product, Release, SyncGithubResult, UpsertProductRequest,
-        UpsertReleaseRequest, validate_product_status,
+        AdminProductItem, Product, ProductPricingConfig, Release, SyncGithubResult,
+        UpdateProductPricingRequest, UpsertProductRequest, UpsertReleaseRequest,
+        validate_pricing_plans, validate_product_status,
     },
     state::AppState,
     validation::{validate_github_repo, validate_slug},
@@ -200,4 +201,27 @@ pub async fn sync_github_releases(
         latest_version,
         download_url,
     }))
+}
+
+/// `GET /api/v1/admin/products/{id}/pricing`
+pub async fn get_product_pricing(
+    _admin: AdminUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<ProductPricingConfig>> {
+    let config = db::products::get_product_pricing(&state.pool, id).await?;
+    Ok(Json(config))
+}
+
+/// `PUT /api/v1/admin/products/{id}/pricing`
+pub async fn update_product_pricing(
+    _admin: AdminUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdateProductPricingRequest>,
+) -> AppResult<Json<ProductPricingConfig>> {
+    validate_pricing_plans(&req.plans)?;
+    let updated = db::products::replace_product_pricing(&state.pool, id, &req).await?;
+    state.cache.invalidate_all().await;
+    Ok(Json(updated))
 }

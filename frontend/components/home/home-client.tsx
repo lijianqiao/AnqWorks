@@ -139,8 +139,6 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
       <div className="min-h-screen bg-[#faf9f5] text-[#141413]">
         <TranslucentNav
           onOpenPalette={() => setPaletteOpen(true)}
-          primaryCtaHref="/#products"
-          primaryCtaLabel="浏览作品"
           githubUrl={githubProfileUrl}
         />
 
@@ -317,6 +315,14 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                           className="flex items-center gap-3 shrink-0"
                           onClick={(e) => e.stopPropagation()}
                         >
+                          {product.pricing_enabled && (
+                            <Link
+                              href={`/products/${product.slug}/pricing`}
+                              className="text-[#cc785c] hover:text-[#a9583e] font-medium transition-colors"
+                            >
+                              定价
+                            </Link>
+                          )}
                           {product.github_repo && (
                             <a
                               href={`https://github.com/${product.github_repo}`}

@@ -17,6 +17,12 @@ import { useCallback, useEffect, useState } from "react"
 import { MarkdownView } from "@/components/content/markdown-view"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import {
+  ProductPricingEditor,
+  fromPricingPlanDrafts,
+  toPricingPlanDrafts,
+  type PricingPlanDraft,
+} from "@/components/admin/product-pricing-editor"
+import {
   ApiError,
   createAdminPost,
   createAdminProduct,
@@ -25,6 +31,7 @@ import {
   deleteAdminProduct,
   deleteAdminRelease,
   fetchAdminPosts,
+  fetchAdminProductPricing,
   fetchAdminProducts,
   fetchAdminReleases,
   fetchAuthMe,
@@ -33,12 +40,19 @@ import {
   syncProductGithubReleases,
   updateAdminPost,
   updateAdminProduct,
+  updateAdminProductPricing,
   updateAdminProfile,
   uploadAdminAsset,
 } from "@/lib/api"
+import {
+  DEFAULT_PAYMENT_METHODS,
+  mergePlansWithTemplates,
+  normalizePaymentMethods,
+} from "@/lib/pricing"
 import type {
   AdminProductItem,
   AuthMe,
+  PaymentMethodConfig,
   Post,
   PostKind,
   ProductStatus,
@@ -47,6 +61,7 @@ import type {
 } from "@/lib/types"
 
 type AdminTab = "products" | "posts" | "profile"
+type ProductSubTab = "details" | "pricing" | "releases"
 
 const EMPTY_PRODUCT_FORM = {
   slug: "",
@@ -60,6 +75,8 @@ const EMPTY_PRODUCT_FORM = {
   cover_url: "",
   model_url: "",
   latest_version: "",
+  pricing_enabled: false,
+  pricing_note: "",
   sort_order: 100,
   is_published: false,
 }
@@ -87,7 +104,11 @@ export function AdminWorkspace() {
   // 数据状态
   const [products, setProducts] = useState<AdminProductItem[]>([])
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
+  const [productSubTab, setProductSubTab] = useState<ProductSubTab>("details")
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM)
+  const [pricingDrafts, setPricingDrafts] = useState<PricingPlanDraft[]>(() =>
+    toPricingPlanDrafts(mergePlansWithTemplates([]))
+  )
   const [releases, setReleases] = useState<Release[]>([])
   const [newRelVersion, setNewRelVersion] = useState("")
   const [newRelUrl, setNewRelUrl] = useState("")
@@ -104,7 +125,7 @@ export function AdminWorkspace() {
   const [quickNote, setQuickNote] = useState("")
   const [quickTag, setQuickTag] = useState("devlog")
 
-  // 个人资料
+  // 个人资料与全局收款渠道
   const [profileForm, setProfileForm] = useState({
     display_name: "lijianqiao",
     headline: "",
@@ -112,6 +133,9 @@ export function AdminWorkspace() {
     avatar_url: "",
     bio_md: "",
     social_links: [] as SocialLink[],
+    payment_methods: DEFAULT_PAYMENT_METHODS.map((m) => ({
+      ...m,
+    })) as PaymentMethodConfig[],
   })
 
   const notify = useCallback((msg: string) => {
@@ -136,6 +160,7 @@ export function AdminWorkspace() {
       avatar_url: prof.avatar_url,
       bio_md: prof.bio_md,
       social_links: prof.social_links ?? [],
+      payment_methods: normalizePaymentMethods(prof.payment_methods),
     })
     return { prodList, postList }
   }, [])
@@ -154,14 +179,27 @@ export function AdminWorkspace() {
       cover_url: item.cover_url,
       model_url: item.model_url,
       latest_version: item.latest_version,
+      pricing_enabled: item.pricing_enabled,
+      pricing_note: item.pricing_note ?? "",
       sort_order: item.sort_order,
       is_published: item.is_published,
     })
-    try {
-      const rels = await fetchAdminReleases(item.id)
-      setReleases(rels)
-    } catch {
-      setReleases([])
+    const [relsRes, pricingRes] = await Promise.allSettled([
+      fetchAdminReleases(item.id),
+      fetchAdminProductPricing(item.id),
+    ])
+    setReleases(relsRes.status === "fulfilled" ? relsRes.value : [])
+    if (pricingRes.status === "fulfilled") {
+      setProductForm((prev) => ({
+        ...prev,
+        pricing_enabled: pricingRes.value.pricing_enabled,
+        pricing_note: pricingRes.value.pricing_note,
+      }))
+      setPricingDrafts(
+        toPricingPlanDrafts(mergePlansWithTemplates(pricingRes.value.plans))
+      )
+    } else {
+      setPricingDrafts(toPricingPlanDrafts(mergePlansWithTemplates([])))
     }
   }, [])
 
@@ -224,6 +262,8 @@ export function AdminWorkspace() {
         cover_url: productForm.cover_url.trim(),
         model_url: productForm.model_url.trim(),
         latest_version: productForm.latest_version.trim(),
+        pricing_enabled: productForm.pricing_enabled,
+        pricing_note: productForm.pricing_note,
         sort_order: Number(productForm.sort_order) || 100,
         is_published: productForm.is_published,
       }
@@ -237,6 +277,35 @@ export function AdminWorkspace() {
       notify("作品已保存，前台缓存已实时刷新")
     } catch (err) {
       notify(err instanceof Error ? err.message : "保存作品失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSaveProductPricing() {
+    if (!selectedProductId) {
+      notify("请先保存新作品基础信息，再配置定价方案")
+      return
+    }
+    const converted = fromPricingPlanDrafts(pricingDrafts)
+    if ("error" in converted) {
+      notify(converted.error)
+      return
+    }
+    setBusy(true)
+    try {
+      const saved = await updateAdminProductPricing(selectedProductId, {
+        pricing_enabled: productForm.pricing_enabled,
+        pricing_note: productForm.pricing_note,
+        plans: converted.plans,
+      })
+      setPricingDrafts(
+        toPricingPlanDrafts(mergePlansWithTemplates(saved.plans))
+      )
+      await loadAll()
+      notify("产品定价方案已保存，前台定价页已同步")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "保存定价方案失败")
     } finally {
       setBusy(false)
     }
@@ -410,7 +479,7 @@ export function AdminWorkspace() {
 
   async function handleUpload(
     file: File | undefined,
-    folder: "covers" | "posts" | "models",
+    folder: "covers" | "posts" | "models" | "payments",
     onUrl: (url: string) => void
   ) {
     if (!file) return
@@ -646,7 +715,11 @@ export function AdminWorkspace() {
                 type="button"
                 onClick={() => {
                   setSelectedProductId(null)
+                  setProductSubTab("details")
                   setProductForm(EMPTY_PRODUCT_FORM)
+                  setPricingDrafts(
+                    toPricingPlanDrafts(mergePlansWithTemplates([]))
+                  )
                   setReleases([])
                 }}
                 className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
@@ -739,6 +812,7 @@ export function AdminWorkspace() {
                     <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
                       /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
                       {p.release_count} 版本
+                      {p.pricing_enabled ? ` · 定价(${p.pricing_plan_count}档)` : ""}
                     </div>
                   </div>
                   <span className="tabular-mono text-xs text-[#6c6a64]">→</span>
@@ -816,11 +890,42 @@ export function AdminWorkspace() {
         {tab === "products" && (
           <div className="w-full space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e6dfd8]">
-              <h2 className="font-serif text-2xl font-normal text-[#141413]">
-                {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
-              </h2>
-              <div className="flex items-center gap-2">
+              <div className="space-y-2.5">
+                <h2 className="font-serif text-2xl font-normal text-[#141413]">
+                  {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
+                </h2>
                 {selectedProductId && (
+                  <div className="inline-flex items-center gap-1 rounded-[8px] border border-[#e6dfd8] bg-[#f5f0e8] p-1 text-xs">
+                    {(
+                      [
+                        ["details", "基础与详情"],
+                        [
+                          "pricing",
+                          productForm.pricing_enabled
+                            ? "定价方案 · 已开启"
+                            : "定价方案",
+                        ],
+                        ["releases", `版本日志 (${releases.length})`],
+                      ] as const
+                    ).map(([subKey, subLabel]) => (
+                      <button
+                        key={subKey}
+                        type="button"
+                        onClick={() => setProductSubTab(subKey)}
+                        className={`px-3 py-1 rounded-[6px] transition-colors cursor-pointer ${
+                          productSubTab === subKey
+                            ? "bg-[#181715] text-[#faf9f5] font-medium"
+                            : "text-[#6c6a64] hover:text-[#141413]"
+                        }`}
+                      >
+                        {subLabel}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {selectedProductId && productSubTab !== "pricing" && (
                   <button
                     disabled={busy}
                     onClick={handleSyncGithub}
@@ -829,14 +934,98 @@ export function AdminWorkspace() {
                     一键同步 GitHub Releases
                   </button>
                 )}
-                <button
-                  onClick={() => setPreviewProductMd((v) => !v)}
-                  className="px-2.5 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-xs text-[#141413]"
-                >
-                  {previewProductMd ? "返回编辑" : "预览 MD"}
-                </button>
+                {productSubTab === "details" && (
+                  <button
+                    onClick={() => setPreviewProductMd((v) => !v)}
+                    className="px-2.5 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-xs text-[#141413]"
+                  >
+                    {previewProductMd ? "返回编辑" : "预览 MD"}
+                  </button>
+                )}
               </div>
             </div>
+
+            {productSubTab === "pricing" && selectedProductId ? (
+              <ProductPricingEditor
+                productSlug={productForm.slug}
+                pricingEnabled={productForm.pricing_enabled}
+                pricingNote={productForm.pricing_note}
+                drafts={pricingDrafts}
+                busy={busy}
+                onToggleEnabled={(enabled) =>
+                  setProductForm((prev) => ({
+                    ...prev,
+                    pricing_enabled: enabled,
+                  }))
+                }
+                onChangeNote={(note) =>
+                  setProductForm((prev) => ({ ...prev, pricing_note: note }))
+                }
+                onChangeDrafts={setPricingDrafts}
+                onSave={handleSaveProductPricing}
+              />
+            ) : productSubTab === "releases" && selectedProductId ? (
+              <div className="space-y-4">
+                <div className="rounded-lg bg-[#f5f0e8] p-4 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      value={newRelVersion}
+                      onChange={(e) => setNewRelVersion(e.target.value)}
+                      placeholder="版本号（如 v1.5.0）"
+                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
+                    />
+                    <input
+                      value={newRelUrl}
+                      onChange={(e) => setNewRelUrl(e.target.value)}
+                      placeholder="GitHub Release 链接"
+                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={newRelLog}
+                    onChange={(e) => setNewRelLog(e.target.value)}
+                    placeholder="更新日志 Markdown（如 - 新增：...）"
+                    className="w-full px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs"
+                  />
+                  <button
+                    disabled={busy || !newRelVersion.trim()}
+                    onClick={handleAddRelease}
+                    className="press-btn px-3.5 py-1.5 rounded bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs disabled:opacity-50"
+                  >
+                    + 手动添加版本
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
+                  {releases.map((r) => (
+                    <div
+                      key={r.id}
+                      className="py-3 flex items-start justify-between gap-4 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 tabular-mono">
+                          <span className="font-bold">{r.version}</span>
+                          <span className="text-[#6c6a64]">
+                            {r.release_date}
+                          </span>
+                        </div>
+                        <p className="text-[#3d3d3a] whitespace-pre-line">
+                          {r.changelog_md}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteRelease(r.id)}
+                        className="text-[#6c6a64] hover:text-[#c64545] shrink-0"
+                      >
+                        删除
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
@@ -1085,71 +1274,7 @@ export function AdminWorkspace() {
                 </button>
               </div>
             </div>
-
-            {/* 版本记录管理 */}
-            {selectedProductId && (
-              <div className="pt-6 border-t border-[#e6dfd8] space-y-4">
-                <h3 className="text-sm font-bold tabular-mono">
-                  RELEASES · 版本更新日志 ({releases.length})
-                </h3>
-                <div className="rounded-lg bg-[#f5f0e8] p-4 space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      value={newRelVersion}
-                      onChange={(e) => setNewRelVersion(e.target.value)}
-                      placeholder="版本号（如 v1.5.0）"
-                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
-                    />
-                    <input
-                      value={newRelUrl}
-                      onChange={(e) => setNewRelUrl(e.target.value)}
-                      placeholder="GitHub Release 链接"
-                      className="px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
-                    />
-                  </div>
-                  <textarea
-                    rows={2}
-                    value={newRelLog}
-                    onChange={(e) => setNewRelLog(e.target.value)}
-                    placeholder="更新日志 Markdown（如 - 新增：...）"
-                    className="w-full px-3 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs"
-                  />
-                  <button
-                    disabled={busy || !newRelVersion.trim()}
-                    onClick={handleAddRelease}
-                    className="press-btn px-3.5 py-1.5 rounded bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs disabled:opacity-50"
-                  >
-                    + 手动添加版本
-                  </button>
-                </div>
-
-                <div className="divide-y divide-[#e6dfd8] border-y border-[#e6dfd8]">
-                  {releases.map((r) => (
-                    <div
-                      key={r.id}
-                      className="py-3 flex items-start justify-between gap-4 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 tabular-mono">
-                          <span className="font-bold">{r.version}</span>
-                          <span className="text-[#6c6a64]">
-                            {r.release_date}
-                          </span>
-                        </div>
-                        <p className="text-[#3d3d3a] whitespace-pre-line">
-                          {r.changelog_md}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => handleDeleteRelease(r.id)}
-                        className="text-[#6c6a64] hover:text-[#c64545] shrink-0"
-                      >
-                        删除
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              </>
             )}
           </div>
         )}
@@ -1431,13 +1556,224 @@ export function AdminWorkspace() {
               ))}
             </div>
 
+            <div className="pt-4 border-t border-[#e6dfd8] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-sm font-medium text-[#141413]">
+                    全局收款方式（支付宝 / 微信支付）
+                  </span>
+                  <p className="text-xs text-[#6c6a64]">
+                    所有开启定价的产品共用此处收款码与付款指引；后续可随时新增其他支付渠道。
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProfileForm((prev) => ({
+                      ...prev,
+                      payment_methods: [
+                        ...prev.payment_methods,
+                        {
+                          id: `pay_${prev.payment_methods.length + 1}`,
+                          name: "新支付方式",
+                          enabled: true,
+                          qr_url: "",
+                          checkout_url: "",
+                          instructions: "",
+                        },
+                      ],
+                    }))
+                  }
+                  className="text-xs text-[#cc785c] font-medium shrink-0"
+                >
+                  + 新增支付方式
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                {profileForm.payment_methods.map((method, idx) => (
+                  <div
+                    key={`${method.id}-${idx}`}
+                    className="rounded-[10px] border border-[#e6dfd8] bg-[#faf9f5] p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={method.enabled}
+                            onChange={(e) => {
+                              const next = [...profileForm.payment_methods]
+                              next[idx] = {
+                                ...next[idx],
+                                enabled: e.target.checked,
+                              }
+                              setProfileForm({
+                                ...profileForm,
+                                payment_methods: next,
+                              })
+                            }}
+                          />
+                          <span>启用</span>
+                        </label>
+                        <input
+                          value={method.name}
+                          onChange={(e) => {
+                            const next = [...profileForm.payment_methods]
+                            next[idx] = { ...next[idx], name: e.target.value }
+                            setProfileForm({
+                              ...profileForm,
+                              payment_methods: next,
+                            })
+                          }}
+                          placeholder="渠道名称"
+                          className="w-28 px-2 py-1 rounded bg-white border border-[#e6dfd8] text-xs font-medium"
+                        />
+                        <input
+                          value={method.id}
+                          onChange={(e) => {
+                            const next = [...profileForm.payment_methods]
+                            next[idx] = {
+                              ...next[idx],
+                              id: e.target.value.toLowerCase(),
+                            }
+                            setProfileForm({
+                              ...profileForm,
+                              payment_methods: next,
+                            })
+                          }}
+                          placeholder="id (如 alipay)"
+                          className="w-24 px-2 py-1 rounded bg-white border border-[#e6dfd8] text-[11px] tabular-mono text-[#6c6a64]"
+                        />
+                      </div>
+
+                      {method.id !== "alipay" && method.id !== "wechat" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProfileForm({
+                              ...profileForm,
+                              payment_methods:
+                                profileForm.payment_methods.filter(
+                                  (_, i) => i !== idx
+                                ),
+                            })
+                          }
+                          className="text-xs text-[#6c6a64] hover:text-[#c64545]"
+                        >
+                          删除
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[11px] text-[#6c6a64]">
+                        收款二维码 URL
+                      </span>
+                      <div className="flex gap-2 items-center">
+                        <input
+                          value={method.qr_url}
+                          onChange={(e) => {
+                            const next = [...profileForm.payment_methods]
+                            next[idx] = { ...next[idx], qr_url: e.target.value }
+                            setProfileForm({
+                              ...profileForm,
+                              payment_methods: next,
+                            })
+                          }}
+                          placeholder="上传或粘贴收款码图片地址"
+                          className="flex-1 px-2.5 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
+                        />
+                        <label className="px-2.5 py-1.5 rounded bg-[#efe9de] hover:bg-[#e8e0d2] text-xs cursor-pointer shrink-0">
+                          上传码
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleUpload(
+                                e.target.files?.[0],
+                                "payments",
+                                (url) => {
+                                  setProfileForm((prev) => {
+                                    const next = [...prev.payment_methods]
+                                    if (next[idx]) {
+                                      next[idx] = { ...next[idx], qr_url: url }
+                                    }
+                                    return { ...prev, payment_methods: next }
+                                  })
+                                }
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                      {method.qr_url && (
+                        <div className="pt-1.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={method.qr_url}
+                            alt={`${method.name}收款码预览`}
+                            className="h-20 w-20 object-contain rounded border border-[#e6dfd8] bg-white p-1"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <label className="block space-y-1">
+                      <span className="text-[11px] text-[#6c6a64]">
+                        外部收银台 / 发卡链接（可选）
+                      </span>
+                      <input
+                        value={method.checkout_url}
+                        onChange={(e) => {
+                          const next = [...profileForm.payment_methods]
+                          next[idx] = {
+                            ...next[idx],
+                            checkout_url: e.target.value,
+                          }
+                          setProfileForm({
+                            ...profileForm,
+                            payment_methods: next,
+                          })
+                        }}
+                        placeholder="https://..."
+                        className="w-full px-2.5 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs tabular-mono"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-[11px] text-[#6c6a64]">
+                        付款提示说明
+                      </span>
+                      <input
+                        value={method.instructions}
+                        onChange={(e) => {
+                          const next = [...profileForm.payment_methods]
+                          next[idx] = {
+                            ...next[idx],
+                            instructions: e.target.value,
+                          }
+                          setProfileForm({
+                            ...profileForm,
+                            payment_methods: next,
+                          })
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded bg-white border border-[#e6dfd8] text-xs"
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="pt-2 flex justify-end">
               <button
                 disabled={busy}
                 onClick={handleSaveProfile}
                 className="press-btn px-5 py-2.5 rounded-lg bg-[#cc785c] hover:bg-[#a9583e] text-white text-sm font-medium disabled:opacity-50"
               >
-                保存资料
+                保存资料与收款配置
               </button>
             </div>
           </div>

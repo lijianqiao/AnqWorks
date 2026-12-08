@@ -11,7 +11,7 @@ use crate::{
     auth::guard::AdminUser,
     db,
     error::{AppError, AppResult},
-    models::{SiteProfile, UpdateProfileRequest},
+    models::{SiteProfile, UpdateProfileRequest, validate_payment_methods},
     state::AppState,
 };
 
@@ -25,6 +25,9 @@ pub async fn update_profile(
     }
     if req.headline.trim().is_empty() {
         return Err(AppError::BadRequest("headline 不能为空".to_string()));
+    }
+    if let Some(ref methods) = req.payment_methods {
+        validate_payment_methods(methods)?;
     }
 
     let updated = db::profile::update_profile(&state.pool, &req).await?;

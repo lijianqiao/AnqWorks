@@ -798,6 +798,15 @@ export function ProductPlayground({
                   >
                     查看详情
                   </Link>
+                  {activeProduct.pricing_enabled && (
+                    <Link
+                      href={`/products/${activeProduct.slug}/pricing`}
+                      className="press-btn h-10 px-4 rounded-[8px] bg-[#181715] hover:bg-[#2a2825] text-[#faf9f5] inline-flex items-center gap-1.5 text-[13px] font-medium"
+                    >
+                      <span>定价方案</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

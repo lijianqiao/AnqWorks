@@ -7,14 +7,14 @@
 //!    供一键拉取 GitHub Releases 反复执行而不产生重复记录。
 
 use chrono::NaiveDate;
-use sqlx::PgPool;
+use sqlx::{PgPool, types::Json};
 use uuid::Uuid;
 
 use crate::{
     error::{AppError, AppResult},
     models::{
-        AdminProductItem, Product, ProductDetail, Release, UpsertProductRequest,
-        UpsertReleaseRequest,
+        AdminProductItem, PricingPlan, Product, ProductDetail, ProductPricingConfig, Release,
+        UpdateProductPricingRequest, UpsertProductRequest, UpsertReleaseRequest,
     },
 };
 
@@ -24,7 +24,7 @@ pub async fn list_public_products(pool: &PgPool) -> AppResult<Vec<Product>> {
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE is_published = true
         ORDER BY sort_order ASC, created_at DESC
@@ -36,13 +36,13 @@ pub async fn list_public_products(pool: &PgPool) -> AppResult<Vec<Product>> {
     Ok(rows)
 }
 
-/// 按 slug 查询单个已公开产品及其倒序版本日志
+/// 按 slug 查询单个已公开产品、倒序版本日志及启用中的定价方案
 pub async fn get_public_product_by_slug(pool: &PgPool, slug: &str) -> AppResult<ProductDetail> {
     let product = sqlx::query_as::<_, Product>(
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE slug = $1 AND is_published = true
         "#,
@@ -53,20 +53,30 @@ pub async fn get_public_product_by_slug(pool: &PgPool, slug: &str) -> AppResult<
     .ok_or_else(|| AppError::NotFound(format!("未找到已公开的产品: {slug}")))?;
 
     let releases = list_releases(pool, product.id).await?;
-    Ok(ProductDetail { product, releases })
+    let pricing_plans = if product.pricing_enabled {
+        list_public_pricing_plans(pool, product.id).await?
+    } else {
+        Vec::new()
+    };
+
+    Ok(ProductDetail {
+        product,
+        releases,
+        pricing_plans,
+    })
 }
 
-/// 后台查询全部产品（含未公开）及各自版本数
+/// 后台查询全部产品（含未公开）及各自版本数与启用定价档位数
 pub async fn list_admin_products(pool: &PgPool) -> AppResult<Vec<AdminProductItem>> {
     let rows = sqlx::query_as::<_, AdminProductItem>(
         r#"
         SELECT p.id, p.slug, p.name, p.summary, p.description_md, p.status, p.platforms,
                p.github_repo, p.download_url, p.cover_url, p.model_url, p.latest_version,
-               p.sort_order, p.is_published, p.created_at, p.updated_at,
-               COUNT(r.id) AS release_count
+               p.pricing_enabled, p.pricing_note, p.sort_order, p.is_published,
+               p.created_at, p.updated_at,
+               (SELECT COUNT(*) FROM releases r WHERE r.product_id = p.id) AS release_count,
+               (SELECT COUNT(*) FROM product_pricing_plans pp WHERE pp.product_id = p.id AND pp.is_enabled = true) AS pricing_plan_count
         FROM products p
-        LEFT JOIN releases r ON r.product_id = p.id
-        GROUP BY p.id
         ORDER BY p.sort_order ASC, p.created_at DESC
         "#,
     )
@@ -82,7 +92,7 @@ pub async fn get_product_by_id(pool: &PgPool, id: Uuid) -> AppResult<Product> {
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE id = $1
         "#,
@@ -100,12 +110,12 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
         INSERT INTO products (
             slug, name, summary, description_md, status, platforms,
             github_repo, download_url, cover_url, model_url,
-            latest_version, sort_order, is_published
+            latest_version, pricing_enabled, pricing_note, sort_order, is_published
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
-                  sort_order, is_published, created_at, updated_at
+                  pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(req.slug.trim())
@@ -119,6 +129,8 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
     .bind(req.cover_url.trim())
     .bind(req.model_url.trim())
     .bind(req.latest_version.trim())
+    .bind(req.pricing_enabled)
+    .bind(req.pricing_note.trim())
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_one(pool)
@@ -147,13 +159,15 @@ pub async fn update_product(
             cover_url = $10,
             model_url = $11,
             latest_version = $12,
-            sort_order = $13,
-            is_published = $14,
+            pricing_enabled = $13,
+            pricing_note = $14,
+            sort_order = $15,
+            is_published = $16,
             updated_at = now()
         WHERE id = $1
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
-                  sort_order, is_published, created_at, updated_at
+                  pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(id)
@@ -168,6 +182,8 @@ pub async fn update_product(
     .bind(req.cover_url.trim())
     .bind(req.model_url.trim())
     .bind(req.latest_version.trim())
+    .bind(req.pricing_enabled)
+    .bind(req.pricing_note.trim())
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_optional(pool)
@@ -344,6 +360,173 @@ pub async fn update_product_latest_release(
     .await?;
 
     Ok(())
+}
+
+/// 查询指定产品的前台启用定价方案（按 sort_order 升序）
+pub async fn list_public_pricing_plans(
+    pool: &PgPool,
+    product_id: Uuid,
+) -> AppResult<Vec<PricingPlan>> {
+    let rows = sqlx::query_as::<_, PricingPlan>(
+        r#"
+        SELECT id, product_id, tier_key, name, price_cents, original_price_cents,
+               currency, billing_label, tagline, features, is_recommended, is_enabled,
+               checkout_urls, sort_order, created_at, updated_at
+        FROM product_pricing_plans
+        WHERE product_id = $1 AND is_enabled = true
+        ORDER BY sort_order ASC, created_at ASC
+        "#,
+    )
+    .bind(product_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
+/// 查询指定产品的全部定价方案（含未启用档位，供后台编辑）
+pub async fn list_all_pricing_plans(
+    pool: &PgPool,
+    product_id: Uuid,
+) -> AppResult<Vec<PricingPlan>> {
+    let rows = sqlx::query_as::<_, PricingPlan>(
+        r#"
+        SELECT id, product_id, tier_key, name, price_cents, original_price_cents,
+               currency, billing_label, tagline, features, is_recommended, is_enabled,
+               checkout_urls, sort_order, created_at, updated_at
+        FROM product_pricing_plans
+        WHERE product_id = $1
+        ORDER BY sort_order ASC, created_at ASC
+        "#,
+    )
+    .bind(product_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
+/// 后台读取单产品定价总开关、说明与全部档位
+pub async fn get_product_pricing(
+    pool: &PgPool,
+    product_id: Uuid,
+) -> AppResult<ProductPricingConfig> {
+    let product = get_product_by_id(pool, product_id).await?;
+    let plans = list_all_pricing_plans(pool, product_id).await?;
+    Ok(ProductPricingConfig {
+        product_id,
+        pricing_enabled: product.pricing_enabled,
+        pricing_note: product.pricing_note,
+        plans,
+    })
+}
+
+/// 在事务中原子更新单产品的定价总开关、说明与 4 档定价方案
+pub async fn replace_product_pricing(
+    pool: &PgPool,
+    product_id: Uuid,
+    req: &UpdateProductPricingRequest,
+) -> AppResult<ProductPricingConfig> {
+    let mut tx = pool.begin().await?;
+
+    let affected = sqlx::query(
+        r#"
+        UPDATE products
+        SET pricing_enabled = $2,
+            pricing_note    = $3,
+            updated_at      = now()
+        WHERE id = $1
+        "#,
+    )
+    .bind(product_id)
+    .bind(req.pricing_enabled)
+    .bind(req.pricing_note.trim())
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+
+    if affected == 0 {
+        return Err(AppError::NotFound("产品不存在".to_string()));
+    }
+
+    let kept_keys: Vec<String> = req
+        .plans
+        .iter()
+        .map(|p| p.tier_key.trim().to_string())
+        .collect();
+
+    if kept_keys.is_empty() {
+        sqlx::query("DELETE FROM product_pricing_plans WHERE product_id = $1")
+            .bind(product_id)
+            .execute(&mut *tx)
+            .await?;
+    } else {
+        sqlx::query(
+            "DELETE FROM product_pricing_plans WHERE product_id = $1 AND NOT (tier_key = ANY($2))",
+        )
+        .bind(product_id)
+        .bind(&kept_keys)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    for plan in &req.plans {
+        let features: Vec<String> = plan
+            .features
+            .iter()
+            .map(|f| f.trim().to_string())
+            .filter(|f| !f.is_empty())
+            .collect();
+        let currency = if plan.currency.trim().is_empty() {
+            "CNY"
+        } else {
+            plan.currency.trim()
+        };
+
+        sqlx::query(
+            r#"
+            INSERT INTO product_pricing_plans (
+                product_id, tier_key, name, price_cents, original_price_cents,
+                currency, billing_label, tagline, features, is_recommended,
+                is_enabled, checkout_urls, sort_order
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+            ON CONFLICT (product_id, tier_key)
+            DO UPDATE SET
+                name                 = EXCLUDED.name,
+                price_cents          = EXCLUDED.price_cents,
+                original_price_cents = EXCLUDED.original_price_cents,
+                currency             = EXCLUDED.currency,
+                billing_label        = EXCLUDED.billing_label,
+                tagline              = EXCLUDED.tagline,
+                features             = EXCLUDED.features,
+                is_recommended       = EXCLUDED.is_recommended,
+                is_enabled           = EXCLUDED.is_enabled,
+                checkout_urls        = EXCLUDED.checkout_urls,
+                sort_order           = EXCLUDED.sort_order,
+                updated_at           = now()
+            "#,
+        )
+        .bind(product_id)
+        .bind(plan.tier_key.trim())
+        .bind(plan.name.trim())
+        .bind(plan.price_cents)
+        .bind(plan.original_price_cents)
+        .bind(currency)
+        .bind(plan.billing_label.trim())
+        .bind(plan.tagline.trim())
+        .bind(&features)
+        .bind(plan.is_recommended)
+        .bind(plan.is_enabled)
+        .bind(Json(&plan.checkout_urls))
+        .bind(plan.sort_order)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    tx.commit().await?;
+
+    get_product_pricing(pool, product_id).await
 }
 
 fn map_unique_conflict<T>(res: Result<T, sqlx::Error>, msg: &str) -> AppResult<T> {

@@ -2,6 +2,7 @@
  * 兜底展示数据（仅在后端离线或构建期不可达时启用，与 lijianqiao 真实 5 个 GitHub 仓库保持一致）
  */
 import type { Post, Product, ProductDetail, SiteProfile } from "./types"
+import { DEFAULT_PAYMENT_METHODS } from "./pricing"
 
 export const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
@@ -15,6 +16,7 @@ export const FALLBACK_PROFILE: SiteProfile = {
   social_links: [
     { label: "GitHub", url: "https://github.com/lijianqiao" },
   ],
+  payment_methods: DEFAULT_PAYMENT_METHODS,
   updated_at: "2026-12-07T00:00:00Z",
 }
 
@@ -34,6 +36,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     cover_url: "",
     model_url: "",
     latest_version: "v0.2.4",
+    pricing_enabled: false,
+    pricing_note: "",
     sort_order: 10,
     is_published: true,
     created_at: "2026-12-04T00:00:00Z",
@@ -54,6 +58,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     cover_url: "",
     model_url: "",
     latest_version: "v3.3.2",
+    pricing_enabled: false,
+    pricing_note: "",
     sort_order: 20,
     is_published: true,
     created_at: "2026-11-11T00:00:00Z",
@@ -74,6 +80,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     cover_url: "",
     model_url: "",
     latest_version: "Open Source",
+    pricing_enabled: false,
+    pricing_note: "",
     sort_order: 30,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",
@@ -94,6 +102,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     cover_url: "",
     model_url: "",
     latest_version: "Open Source",
+    pricing_enabled: false,
+    pricing_note: "",
     sort_order: 40,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",
@@ -114,6 +124,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     cover_url: "",
     model_url: "",
     latest_version: "15 ★",
+    pricing_enabled: false,
+    pricing_note: "",
     sort_order: 50,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",
@@ -156,5 +168,6 @@ export function getFallbackProductDetail(slug: string): ProductDetail | null {
         created_at: "2026-12-04T00:00:00Z",
       },
     ],
+    pricing_plans: [],
   }
 }

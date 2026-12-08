@@ -14,7 +14,8 @@ use crate::{
 pub async fn get_profile(pool: &PgPool) -> AppResult<SiteProfile> {
     let profile = sqlx::query_as::<_, SiteProfile>(
         r#"
-        SELECT id, display_name, headline, bio_md, avatar_url, status_text, social_links, updated_at
+        SELECT id, display_name, headline, bio_md, avatar_url, status_text,
+               social_links, payment_methods, updated_at
         FROM site_profile
         WHERE id = 1
         "#,
@@ -25,20 +26,22 @@ pub async fn get_profile(pool: &PgPool) -> AppResult<SiteProfile> {
     Ok(profile)
 }
 
-/// 更新站点个人资料配置并返回最新值
+/// 更新站点个人资料与可选收款渠道配置并返回最新值
 pub async fn update_profile(pool: &PgPool, req: &UpdateProfileRequest) -> AppResult<SiteProfile> {
     let profile = sqlx::query_as::<_, SiteProfile>(
         r#"
         UPDATE site_profile
-        SET display_name = $1,
-            headline     = $2,
-            bio_md       = $3,
-            avatar_url   = $4,
-            status_text  = $5,
-            social_links = $6,
-            updated_at   = now()
+        SET display_name    = $1,
+            headline        = $2,
+            bio_md          = $3,
+            avatar_url      = $4,
+            status_text     = $5,
+            social_links    = $6,
+            payment_methods = COALESCE($7, payment_methods),
+            updated_at      = now()
         WHERE id = 1
-        RETURNING id, display_name, headline, bio_md, avatar_url, status_text, social_links, updated_at
+        RETURNING id, display_name, headline, bio_md, avatar_url, status_text,
+                  social_links, payment_methods, updated_at
         "#,
     )
     .bind(req.display_name.trim())
@@ -47,6 +50,7 @@ pub async fn update_profile(pool: &PgPool, req: &UpdateProfileRequest) -> AppRes
     .bind(req.avatar_url.trim())
     .bind(req.status_text.trim())
     .bind(Json(&req.social_links))
+    .bind(req.payment_methods.as_ref().map(Json))
     .fetch_one(pool)
     .await?;
 

@@ -126,6 +126,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
+                {product.pricing_enabled && (
+                  <Link
+                    href={`/products/${product.slug}/pricing`}
+                    className="press-btn h-10 px-5 rounded-[8px] bg-[#181715] hover:bg-[#2a2825] text-[#faf9f5] inline-flex items-center gap-2 text-[14px] font-medium"
+                  >
+                    <span>查看定价方案</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )}
                 {product.download_url && (
                   <a
                     href={product.download_url}

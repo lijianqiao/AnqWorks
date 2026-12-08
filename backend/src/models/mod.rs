@@ -5,6 +5,8 @@
 //! 2. 定义后台新增/更新请求载荷与统一校验方法；
 //! 3. 提供随笔自动 `slug` 生成器与状态白名单校验，并在本模块内附单元测试。
 
+use std::collections::{BTreeMap, HashSet};
+
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, types::Json};
@@ -19,6 +21,25 @@ pub struct SocialLink {
     pub url: String,
 }
 
+/// 全局收款渠道配置（如 alipay、wechat，后续可扩展 stripe / paypal 等）
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PaymentMethodConfig {
+    pub id: String,
+    pub name: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub qr_url: String,
+    #[serde(default)]
+    pub checkout_url: String,
+    #[serde(default)]
+    pub instructions: String,
+}
+
+fn default_true() -> bool {
+    true
+}
+
 /// 站点个人资料行模型 (`site_profile`)
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct SiteProfile {
@@ -29,6 +50,7 @@ pub struct SiteProfile {
     pub avatar_url: String,
     pub status_text: String,
     pub social_links: Json<Vec<SocialLink>>,
+    pub payment_methods: Json<Vec<PaymentMethodConfig>>,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -44,6 +66,8 @@ pub struct UpdateProfileRequest {
     pub status_text: String,
     #[serde(default)]
     pub social_links: Vec<SocialLink>,
+    #[serde(default)]
+    pub payment_methods: Option<Vec<PaymentMethodConfig>>,
 }
 
 /// 自研产品行模型 (`products`)
@@ -61,13 +85,15 @@ pub struct Product {
     pub cover_url: String,
     pub model_url: String,
     pub latest_version: String,
+    pub pricing_enabled: bool,
+    pub pricing_note: String,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-/// 后台产品列表项（带版本数量）
+/// 后台产品列表项（带版本数量与启用定价档位数）
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct AdminProductItem {
     pub id: Uuid,
@@ -82,11 +108,14 @@ pub struct AdminProductItem {
     pub cover_url: String,
     pub model_url: String,
     pub latest_version: String,
+    pub pricing_enabled: bool,
+    pub pricing_note: String,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub release_count: i64,
+    pub pricing_plan_count: i64,
 }
 
 /// 版本更新日志行模型 (`releases`)
@@ -101,12 +130,83 @@ pub struct Release {
     pub created_at: DateTime<Utc>,
 }
 
-/// 产品详情聚合响应（产品本体 + 倒序版本列表）
+/// 产品定价方案行模型 (`product_pricing_plans`)
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct PricingPlan {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub tier_key: String,
+    pub name: String,
+    pub price_cents: i32,
+    pub original_price_cents: Option<i32>,
+    pub currency: String,
+    pub billing_label: String,
+    pub tagline: String,
+    pub features: Vec<String>,
+    pub is_recommended: bool,
+    pub is_enabled: bool,
+    pub checkout_urls: Json<BTreeMap<String, String>>,
+    pub sort_order: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// 后台读取/更新单产品定价配置聚合模型
+#[derive(Debug, Clone, Serialize)]
+pub struct ProductPricingConfig {
+    pub product_id: Uuid,
+    pub pricing_enabled: bool,
+    pub pricing_note: String,
+    pub plans: Vec<PricingPlan>,
+}
+
+/// 单条定价方案更新项
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpsertPricingPlanItem {
+    pub tier_key: String,
+    pub name: String,
+    pub price_cents: i32,
+    #[serde(default)]
+    pub original_price_cents: Option<i32>,
+    #[serde(default = "default_currency")]
+    pub currency: String,
+    #[serde(default)]
+    pub billing_label: String,
+    #[serde(default)]
+    pub tagline: String,
+    #[serde(default)]
+    pub features: Vec<String>,
+    #[serde(default)]
+    pub is_recommended: bool,
+    #[serde(default = "default_true")]
+    pub is_enabled: bool,
+    #[serde(default)]
+    pub checkout_urls: BTreeMap<String, String>,
+    #[serde(default = "default_sort_order")]
+    pub sort_order: i32,
+}
+
+/// 更新单产品定价总开关、说明与方案列表请求
+#[derive(Debug, Deserialize)]
+pub struct UpdateProductPricingRequest {
+    pub pricing_enabled: bool,
+    #[serde(default)]
+    pub pricing_note: String,
+    #[serde(default)]
+    pub plans: Vec<UpsertPricingPlanItem>,
+}
+
+fn default_currency() -> String {
+    "CNY".to_string()
+}
+
+/// 产品详情聚合响应（产品本体 + 倒序版本列表 + 启用中的定价方案）
 #[derive(Debug, Clone, Serialize)]
 pub struct ProductDetail {
     #[serde(flatten)]
     pub product: Product,
     pub releases: Vec<Release>,
+    pub pricing_plans: Vec<PricingPlan>,
 }
 
 /// 新增 / 更新产品请求
@@ -132,6 +232,10 @@ pub struct UpsertProductRequest {
     pub model_url: String,
     #[serde(default)]
     pub latest_version: String,
+    #[serde(default)]
+    pub pricing_enabled: bool,
+    #[serde(default)]
+    pub pricing_note: String,
     #[serde(default = "default_sort_order")]
     pub sort_order: i32,
     #[serde(default)]
@@ -230,6 +334,73 @@ pub fn validate_post_kind(kind: &str) -> AppResult<()> {
     }
 }
 
+/// 校验定价档位标识
+pub fn validate_pricing_tier_key(tier_key: &str) -> AppResult<()> {
+    match tier_key {
+        "trial_1d" | "monthly" | "yearly" | "lifetime" => Ok(()),
+        _ => Err(AppError::BadRequest(
+            "tier_key 仅允许 trial_1d、monthly、yearly 或 lifetime".to_string(),
+        )),
+    }
+}
+
+/// 校验单产品的定价方案列表（档位合法性、无重复、价格非负、名称非空）
+pub fn validate_pricing_plans(plans: &[UpsertPricingPlanItem]) -> AppResult<()> {
+    let mut seen = HashSet::with_capacity(plans.len());
+    for plan in plans {
+        let key = plan.tier_key.trim();
+        validate_pricing_tier_key(key)?;
+        if !seen.insert(key) {
+            return Err(AppError::BadRequest(format!("存在重复的定价档位: {key}")));
+        }
+        if plan.name.trim().is_empty() {
+            return Err(AppError::BadRequest(format!(
+                "定价档位 {key} 的名称不能为空"
+            )));
+        }
+        if plan.price_cents < 0 {
+            return Err(AppError::BadRequest(format!(
+                "定价档位 {key} 的价格不能为负数"
+            )));
+        }
+        if let Some(orig) = plan.original_price_cents
+            && orig < 0
+        {
+            return Err(AppError::BadRequest(format!(
+                "定价档位 {key} 的原价不能为负数"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// 校验全局收款渠道配置（渠道 ID 合法唯一且名称非空）
+pub fn validate_payment_methods(methods: &[PaymentMethodConfig]) -> AppResult<()> {
+    let mut seen = HashSet::with_capacity(methods.len());
+    for item in methods {
+        let id = item.id.trim();
+        let valid_id = !id.is_empty()
+            && id.len() <= 32
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'));
+        if !valid_id {
+            return Err(AppError::BadRequest(
+                "收款渠道 id 仅允许小写字母、数字、下划线或连字符".to_string(),
+            ));
+        }
+        if !seen.insert(id) {
+            return Err(AppError::BadRequest(format!("存在重复的收款渠道: {id}")));
+        }
+        if item.name.trim().is_empty() {
+            return Err(AppError::BadRequest(format!(
+                "收款渠道 {id} 的名称不能为空"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// 当随笔未手填 slug 时，自动生成 `note-YYYYMMDD-xxxxxx`
 pub fn generate_note_slug() -> String {
     let date = Utc::now().format("%Y%m%d");
@@ -261,5 +432,79 @@ mod tests {
         assert!(s1.starts_with("note-"));
         assert_ne!(s1, s2);
         assert!(validate_slug(&s1).is_ok());
+    }
+
+    #[test]
+    fn pricing_plans_validation_enforces_tiers_uniqueness_and_non_negative_prices() {
+        let sample = |tier_key: &str, price_cents: i32| UpsertPricingPlanItem {
+            tier_key: tier_key.to_string(),
+            name: "测试方案".to_string(),
+            price_cents,
+            original_price_cents: None,
+            currency: "CNY".to_string(),
+            billing_label: "/ 月".to_string(),
+            tagline: String::new(),
+            features: vec!["全功能授权".to_string()],
+            is_recommended: false,
+            is_enabled: true,
+            checkout_urls: BTreeMap::new(),
+            sort_order: 10,
+        };
+
+        assert!(
+            validate_pricing_plans(&[
+                sample("trial_1d", 100),
+                sample("monthly", 1900),
+                sample("yearly", 16800),
+                sample("lifetime", 39900),
+            ])
+            .is_ok()
+        );
+
+        // 禁止未知档位
+        assert!(validate_pricing_plans(&[sample("weekly", 500)]).is_err());
+        // 禁止重复档位
+        assert!(
+            validate_pricing_plans(&[sample("monthly", 1900), sample("monthly", 2900)]).is_err()
+        );
+        // 禁止负价格
+        assert!(validate_pricing_plans(&[sample("monthly", -1)]).is_err());
+    }
+
+    #[test]
+    fn payment_methods_validation_enforces_id_and_uniqueness() {
+        let ok = vec![
+            PaymentMethodConfig {
+                id: "alipay".to_string(),
+                name: "支付宝".to_string(),
+                enabled: true,
+                qr_url: String::new(),
+                checkout_url: String::new(),
+                instructions: String::new(),
+            },
+            PaymentMethodConfig {
+                id: "wechat".to_string(),
+                name: "微信支付".to_string(),
+                enabled: true,
+                qr_url: String::new(),
+                checkout_url: String::new(),
+                instructions: String::new(),
+            },
+        ];
+        assert!(validate_payment_methods(&ok).is_ok());
+
+        let mut dup = ok.clone();
+        dup.push(ok[0].clone());
+        assert!(validate_payment_methods(&dup).is_err());
+
+        let bad_id = vec![PaymentMethodConfig {
+            id: "AliPay!".to_string(),
+            name: "支付宝".to_string(),
+            enabled: true,
+            qr_url: String::new(),
+            checkout_url: String::new(),
+            instructions: String::new(),
+        }];
+        assert!(validate_payment_methods(&bad_id).is_err());
     }
 }

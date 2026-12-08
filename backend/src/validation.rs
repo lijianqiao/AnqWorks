@@ -118,10 +118,11 @@ pub fn validate_upload(
         Some("covers") => "covers",
         Some("posts") => "posts",
         Some("models") => "models",
+        Some("payments") => "payments",
         None | Some("") => default_folder,
         Some(_) => {
             return Err(AppError::BadRequest(
-                "folder 仅允许 covers、posts 或 models".to_string(),
+                "folder 仅允许 covers、posts、models 或 payments".to_string(),
             ));
         }
     };

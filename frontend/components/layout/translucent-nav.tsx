@@ -5,7 +5,7 @@
  * - 固定 64px 高度，`rgba(250, 249, 245, 0.88)` + `blur(12px)` + `#ebe6df` 底边细线；
  * - 中间导航收敛为整齐对称的 3 项两字中文（`作品 · 演示 · 写作`），配滚动跟随的暖米色胶囊底托（`#efe9de` + 珊瑚红微圆点），
  *   私密「后台」入口统一收回页脚与 `⌘K`；
- * - 右侧：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 珊瑚红主按钮；底部叠 1.5px 珊瑚红阅读进度细线。
+ * - 右侧：暖米色 `⌘K` + GitHub 主页图标（新开页）+ 可选子页主按钮；底部叠 1.5px 珊瑚红阅读进度细线。
  */
 "use client"
 
@@ -32,11 +32,12 @@ type SectionId = (typeof NAV_ITEMS)[number]["id"]
 
 export function TranslucentNav({
   onOpenPalette,
-  primaryCtaHref = "/#products",
-  primaryCtaLabel = "浏览作品",
+  primaryCtaHref,
+  primaryCtaLabel,
   githubUrl = "https://github.com/lijianqiao",
 }: TranslucentNavProps) {
-  const isExternal = primaryCtaHref.startsWith("http")
+  const showPrimaryCta = Boolean(primaryCtaHref && primaryCtaLabel)
+  const isExternal = primaryCtaHref?.startsWith("http") ?? false
   const reducedMotion = useReducedMotion()
   const [activeSection, setActiveSection] = useState<SectionId | null>(null)
   const [hoveredSection, setHoveredSection] = useState<SectionId | null>(null)
@@ -160,22 +161,24 @@ export function TranslucentNav({
             </svg>
           </a>
 
-          {isExternal ? (
-            <a
-              href={primaryCtaHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="press-btn h-9 sm:h-10 px-3.5 sm:px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-medium whitespace-nowrap"
-            >
-              <span>{primaryCtaLabel}</span>
-            </a>
-          ) : (
-            <Link
-              href={primaryCtaHref}
-              className="press-btn h-9 sm:h-10 px-3.5 sm:px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-medium whitespace-nowrap"
-            >
-              <span>{primaryCtaLabel}</span>
-            </Link>
+          {showPrimaryCta && primaryCtaHref && primaryCtaLabel && (
+            isExternal ? (
+              <a
+                href={primaryCtaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn h-9 sm:h-10 px-3.5 sm:px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-medium whitespace-nowrap"
+              >
+                <span>{primaryCtaLabel}</span>
+              </a>
+            ) : (
+              <Link
+                href={primaryCtaHref}
+                className="press-btn h-9 sm:h-10 px-3.5 sm:px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-medium whitespace-nowrap"
+              >
+                <span>{primaryCtaLabel}</span>
+              </Link>
+            )
           )}
         </div>
       </div>

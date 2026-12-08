@@ -7,6 +7,15 @@ export interface SocialLink {
   url: string
 }
 
+export interface PaymentMethodConfig {
+  id: string
+  name: string
+  enabled: boolean
+  qr_url: string
+  checkout_url: string
+  instructions: string
+}
+
 export interface SiteProfile {
   id: number
   display_name: string
@@ -15,10 +24,39 @@ export interface SiteProfile {
   avatar_url: string
   status_text: string
   social_links: SocialLink[]
+  payment_methods: PaymentMethodConfig[]
   updated_at: string
 }
 
 export type ProductStatus = "published" | "beta" | "wip"
+
+export type PricingTierKey = "trial_1d" | "monthly" | "yearly" | "lifetime"
+
+export interface PricingPlan {
+  id: string
+  product_id: string
+  tier_key: PricingTierKey
+  name: string
+  price_cents: number
+  original_price_cents: number | null
+  currency: string
+  billing_label: string
+  tagline: string
+  features: string[]
+  is_recommended: boolean
+  is_enabled: boolean
+  checkout_urls: Record<string, string>
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ProductPricingConfig {
+  product_id: string
+  pricing_enabled: boolean
+  pricing_note: string
+  plans: PricingPlan[]
+}
 
 export interface Product {
   id: string
@@ -33,6 +71,8 @@ export interface Product {
   cover_url: string
   model_url: string
   latest_version: string
+  pricing_enabled: boolean
+  pricing_note: string
   sort_order: number
   is_published: boolean
   created_at: string
@@ -41,6 +81,7 @@ export interface Product {
 
 export interface AdminProductItem extends Product {
   release_count: number
+  pricing_plan_count: number
 }
 
 export interface Release {
@@ -55,6 +96,7 @@ export interface Release {
 
 export interface ProductDetail extends Product {
   releases: Release[]
+  pricing_plans: PricingPlan[]
 }
 
 export type PostKind = "article" | "note"
@@ -100,6 +142,7 @@ export interface UpdateProfileInput {
   avatar_url: string
   status_text: string
   social_links: SocialLink[]
+  payment_methods?: PaymentMethodConfig[]
 }
 
 export interface UpsertProductInput {
@@ -114,8 +157,31 @@ export interface UpsertProductInput {
   cover_url: string
   model_url: string
   latest_version: string
+  pricing_enabled?: boolean
+  pricing_note?: string
   sort_order: number
   is_published: boolean
+}
+
+export interface UpsertPricingPlanInput {
+  tier_key: PricingTierKey
+  name: string
+  price_cents: number
+  original_price_cents: number | null
+  currency: string
+  billing_label: string
+  tagline: string
+  features: string[]
+  is_recommended: boolean
+  is_enabled: boolean
+  checkout_urls: Record<string, string>
+  sort_order: number
+}
+
+export interface UpdateProductPricingInput {
+  pricing_enabled: boolean
+  pricing_note: string
+  plans: UpsertPricingPlanInput[]
 }
 
 export interface UpsertReleaseInput {
