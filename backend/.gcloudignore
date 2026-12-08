@@ -1,0 +1,8 @@
+# Cloud Build 上传白名单隔离：严禁上传本地 .env 机密与庞大的 Rust 编译产物
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+target/
+**/*.rs.bk

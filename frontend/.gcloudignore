@@ -1,0 +1,11 @@
+# Cloud Build 上传白名单隔离：严禁上传本地 .env*、node_modules 与 .next 缓存
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
