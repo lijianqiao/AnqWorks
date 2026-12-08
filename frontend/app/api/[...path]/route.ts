@@ -15,6 +15,7 @@
  */
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
+import { getBackendAuthHeaders } from "@/lib/backend-auth"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -30,6 +31,8 @@ const STRIPPED_REQUEST_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
   "content-length",
+  "authorization",
+  "x-anq-origin-secret",
 ])
 
 const STRIPPED_RESPONSE_HEADERS = new Set([
@@ -51,7 +54,8 @@ function resolveBackendBase(): string {
 }
 
 async function proxyToBackend(req: NextRequest): Promise<Response> {
-  const targetUrl = `${resolveBackendBase()}${req.nextUrl.pathname}${req.nextUrl.search}`
+  const backendBase = resolveBackendBase()
+  const targetUrl = `${backendBase}${req.nextUrl.pathname}${req.nextUrl.search}`
 
   const headers = new Headers()
   req.headers.forEach((value, key) => {
@@ -63,6 +67,24 @@ async function proxyToBackend(req: NextRequest): Promise<Response> {
   const incomingHost = req.headers.get("host")
   if (incomingHost && !headers.has("x-forwarded-host")) {
     headers.set("x-forwarded-host", incomingHost)
+  }
+
+  try {
+    const authHeaders = await getBackendAuthHeaders(backendBase)
+    for (const [key, value] of Object.entries(authHeaders)) {
+      headers.set(key, value)
+    }
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "unknown error"
+    return NextResponse.json(
+      {
+        error: {
+          code: "BAD_GATEWAY",
+          message: `获取后端访问凭证失败 (${detail})`,
+        },
+      },
+      { status: 502 }
+    )
   }
 
   const method = req.method.toUpperCase()

@@ -52,7 +52,14 @@ function resolveUrl(path: string): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(resolveUrl(path), {
+  const resolved = resolveUrl(path)
+  let serverAuthHeaders: Record<string, string> = {}
+  if (typeof window === "undefined") {
+    const { getBackendAuthHeaders } = await import("./backend-auth")
+    serverAuthHeaders = await getBackendAuthHeaders(resolved)
+  }
+
+  const res = await fetch(resolved, {
     ...init,
     credentials: "include",
     cache: "no-store",
@@ -60,6 +67,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.body instanceof FormData
         ? {}
         : { "Content-Type": "application/json" }),
+      ...serverAuthHeaders,
       ...(init?.headers ?? {}),
     },
   })
