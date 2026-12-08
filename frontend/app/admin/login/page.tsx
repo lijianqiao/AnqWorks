@@ -32,6 +32,8 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
+        {/* OAuth 302 跳转至 GitHub 必须使用原生 <a> 整页导航，不能用前端路由 <Link> */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/api/v1/auth/github"
           className="press-btn w-full h-11 px-5 rounded-[8px] bg-[#181715] text-[#faf9f5] hover:bg-[#252320] text-sm font-medium flex items-center justify-center gap-2.5"

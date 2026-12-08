@@ -2,8 +2,8 @@
  * Rust Axum 后端唯一 API 请求封装
  *
  * 数据流说明：
- * 1. 浏览器端请求走相对路径 `/api/v1/...`，由 Next.js `next.config.ts` 的 `rewrites`
- *    同源反代到后端，并附带 `credentials: "include"` 透传 `HttpOnly` Cookie；
+ * 1. 浏览器端请求走相对路径 `/api/v1/...`，由运行期 Route Handler (`app/api/[...path]/route.ts`)
+ *    实时读取 `BACKEND_URL` 同源反代到后端，并附带 `credentials: "include"` 透传 `HttpOnly` Cookie；
  * 2. 服务端组件（SSR）渲染时直接读取服务端环境变量 `BACKEND_URL`（默认 127.0.0.1:8080）
  *    向后端拉取公开只读数据，避免自循环请求；
  * 3. 所有 4xx/5xx 统一解析后端标准错误体 `{ error: { code, message } }` 并抛出 `ApiError`。
