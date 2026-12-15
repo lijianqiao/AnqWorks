@@ -16,6 +16,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import type { Post, Product, SiteProfile } from "@/lib/types"
+import { normalizeHomeConfig, selectHomeItems } from "@/lib/home-config"
 import { LenisProvider } from "@/components/layout/lenis-provider"
 import { TranslucentNav } from "@/components/layout/translucent-nav"
 import { CommandPalette } from "@/components/layout/command-palette"
@@ -103,15 +104,35 @@ function ProductMotif({ slug }: { slug: string }) {
 }
 
 export function HomeClient({ profile, products, posts }: HomeClientProps) {
+  const homeConfig = normalizeHomeConfig(profile.home_config)
+  const homeProducts = selectHomeItems(
+    products,
+    homeConfig.featured_product_ids,
+    homeConfig.products_limit
+  )
+  const allArticles = posts.filter((p) => p.kind === "article")
+  const allNotes = posts.filter((p) => p.kind === "note")
+  const homeArticles = selectHomeItems(
+    allArticles,
+    homeConfig.featured_article_ids,
+    homeConfig.articles_limit
+  )
+  const homeNotes = selectHomeItems(
+    allNotes,
+    homeConfig.featured_note_ids,
+    homeConfig.notes_limit
+  )
+
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [activePost, setActivePost] = useState<Post | null>(null)
   const [selectedProductSlug, setSelectedProductSlug] = useState(
-    products[0]?.slug ?? ""
+    homeProducts[0]?.slug ?? products[0]?.slug ?? ""
   )
 
-  const articles = posts.filter((p) => p.kind === "article")
-  const notes = posts.filter((p) => p.kind === "note")
-  const flagship = products[0]
+  const flagship = homeProducts[0] ?? products[0]
+  const flagshipShortName = flagship
+    ? flagship.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+    : ""
   const developerName = profile.display_name?.trim() || "lijianqiao"
   const githubProfileUrl =
     profile.social_links.find((l) =>
@@ -240,7 +261,11 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                 <span className="uppercase tracking-[0.08em]">
                   Selected Works
                 </span>
-                <span>{products.length} REPOSITORIES</span>
+                <span>
+                  {homeProducts.length < products.length
+                    ? `${homeProducts.length} / ${products.length} FEATURED`
+                    : `${homeProducts.length} REPOSITORIES`}
+                </span>
               </div>
 
               <div className="max-w-2xl space-y-3">
@@ -253,23 +278,19 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {products.map((product, idx) => {
+                {homeProducts.map((product, idx) => {
                   const status = STATUS_DOT[product.status]
                   const isActivePreview = selectedProductSlug === product.slug
                   const colSpan =
-                    products.length === 5
-                      ? idx < 2
+                    homeProducts.length === 1
+                      ? "lg:col-span-12"
+                      : homeProducts.length === 2 || homeProducts.length === 4
                         ? "lg:col-span-6"
-                        : "lg:col-span-4"
-                      : products.length === 4
-                        ? "lg:col-span-6"
-                        : products.length === 3
-                          ? idx === 0
-                            ? "lg:col-span-5"
-                            : idx === 1
-                              ? "lg:col-span-4"
-                              : "lg:col-span-3"
-                          : "lg:col-span-6"
+                        : homeProducts.length === 5
+                          ? idx < 2
+                            ? "lg:col-span-6"
+                            : "lg:col-span-4"
+                          : "lg:col-span-4"
 
                   return (
                     <article
@@ -384,7 +405,7 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
               </div>
 
               <ProductPlayground
-                products={products}
+                products={homeProducts}
                 selectedSlug={selectedProductSlug}
                 onSelectSlug={setSelectedProductSlug}
               />
@@ -412,7 +433,7 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                   Writing &amp; Journal
                 </span>
                 <span>
-                  {articles.length} ARTICLES · {notes.length} NOTES
+                  {homeArticles.length} ARTICLES · {homeNotes.length} NOTES
                 </span>
               </div>
 
@@ -421,8 +442,8 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
               </div>
 
               <WritingSection
-                articles={articles}
-                notes={notes}
+                articles={homeArticles}
+                notes={homeNotes}
                 activePost={activePost}
                 onOpenPost={(post) => setActivePost(post)}
                 onClosePost={() => setActivePost(null)}
@@ -463,7 +484,9 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                       rel="noopener noreferrer"
                       className="press-btn h-10 px-5 rounded-[8px] border border-white/45 hover:bg-white/10 text-white inline-flex items-center gap-1.5 text-[14px] font-medium"
                     >
-                      <span>体验 ZephBar {flagship.latest_version}</span>
+                      <span>
+                        体验 {flagshipShortName} {flagship.latest_version}
+                      </span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}

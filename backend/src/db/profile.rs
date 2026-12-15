@@ -15,7 +15,7 @@ pub async fn get_profile(pool: &PgPool) -> AppResult<SiteProfile> {
     let profile = sqlx::query_as::<_, SiteProfile>(
         r#"
         SELECT id, display_name, headline, bio_md, avatar_url, status_text,
-               social_links, payment_methods, updated_at
+               social_links, payment_methods, home_config, updated_at
         FROM site_profile
         WHERE id = 1
         "#,
@@ -26,7 +26,7 @@ pub async fn get_profile(pool: &PgPool) -> AppResult<SiteProfile> {
     Ok(profile)
 }
 
-/// 更新站点个人资料与可选收款渠道配置并返回最新值
+/// 更新站点个人资料、可选收款渠道与首页展示配置并返回最新值
 pub async fn update_profile(pool: &PgPool, req: &UpdateProfileRequest) -> AppResult<SiteProfile> {
     let profile = sqlx::query_as::<_, SiteProfile>(
         r#"
@@ -38,10 +38,11 @@ pub async fn update_profile(pool: &PgPool, req: &UpdateProfileRequest) -> AppRes
             status_text     = $5,
             social_links    = $6,
             payment_methods = COALESCE($7, payment_methods),
+            home_config     = COALESCE($8, home_config),
             updated_at      = now()
         WHERE id = 1
         RETURNING id, display_name, headline, bio_md, avatar_url, status_text,
-                  social_links, payment_methods, updated_at
+                  social_links, payment_methods, home_config, updated_at
         "#,
     )
     .bind(req.display_name.trim())
@@ -51,6 +52,7 @@ pub async fn update_profile(pool: &PgPool, req: &UpdateProfileRequest) -> AppRes
     .bind(req.status_text.trim())
     .bind(Json(&req.social_links))
     .bind(req.payment_methods.as_ref().map(Json))
+    .bind(req.home_config.as_ref().map(Json))
     .fetch_one(pool)
     .await?;
 

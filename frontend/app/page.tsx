@@ -24,7 +24,7 @@ export default async function HomePage() {
   const [profileRes, productsRes, postsRes] = await Promise.allSettled([
     fetchPublicProfile(),
     fetchPublicProducts(),
-    fetchPublicPosts({ limit: 30 }),
+    fetchPublicPosts({ limit: 100 }),
   ])
 
   const profile =

@@ -16,6 +16,15 @@ export interface PaymentMethodConfig {
   instructions: string
 }
 
+export interface HomeDisplayConfig {
+  products_limit: number
+  featured_product_ids: string[]
+  articles_limit: number
+  featured_article_ids: string[]
+  notes_limit: number
+  featured_note_ids: string[]
+}
+
 export interface SiteProfile {
   id: number
   display_name: string
@@ -25,6 +34,7 @@ export interface SiteProfile {
   status_text: string
   social_links: SocialLink[]
   payment_methods: PaymentMethodConfig[]
+  home_config?: HomeDisplayConfig
   updated_at: string
 }
 
@@ -146,6 +156,7 @@ export interface UpdateProfileInput {
   status_text: string
   social_links: SocialLink[]
   payment_methods?: PaymentMethodConfig[]
+  home_config?: HomeDisplayConfig
 }
 
 export interface UpsertProductInput {

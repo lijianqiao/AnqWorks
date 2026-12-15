@@ -3,6 +3,7 @@
  */
 import type { Post, Product, ProductDetail, SiteProfile } from "./types"
 import { DEFAULT_PAYMENT_METHODS } from "./pricing"
+import { DEFAULT_HOME_CONFIG } from "./home-config"
 
 export const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
@@ -17,6 +18,7 @@ export const FALLBACK_PROFILE: SiteProfile = {
     { label: "GitHub", url: "https://github.com/lijianqiao" },
   ],
   payment_methods: DEFAULT_PAYMENT_METHODS,
+  home_config: DEFAULT_HOME_CONFIG,
   updated_at: "2026-12-07T00:00:00Z",
 }
 

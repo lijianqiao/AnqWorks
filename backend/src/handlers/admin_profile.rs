@@ -11,7 +11,7 @@ use crate::{
     auth::guard::AdminUser,
     db,
     error::{AppError, AppResult},
-    models::{SiteProfile, UpdateProfileRequest, validate_payment_methods},
+    models::{SiteProfile, UpdateProfileRequest, validate_home_config, validate_payment_methods},
     state::AppState,
 };
 
@@ -28,6 +28,9 @@ pub async fn update_profile(
     }
     if let Some(ref methods) = req.payment_methods {
         validate_payment_methods(methods)?;
+    }
+    if let Some(ref home_cfg) = req.home_config {
+        validate_home_config(home_cfg)?;
     }
 
     let updated = db::profile::update_profile(&state.pool, &req).await?;

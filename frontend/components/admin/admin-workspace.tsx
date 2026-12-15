@@ -22,6 +22,7 @@ import {
   toPricingPlanDrafts,
   type PricingPlanDraft,
 } from "@/components/admin/product-pricing-editor"
+import { HomeDisplayEditor } from "@/components/admin/home-display-editor"
 import {
   ApiError,
   createAdminPost,
@@ -49,9 +50,11 @@ import {
   mergePlansWithTemplates,
   normalizePaymentMethods,
 } from "@/lib/pricing"
+import { DEFAULT_HOME_CONFIG, normalizeHomeConfig } from "@/lib/home-config"
 import type {
   AdminProductItem,
   AuthMe,
+  HomeDisplayConfig,
   PaymentMethodConfig,
   Post,
   PostKind,
@@ -60,7 +63,7 @@ import type {
   SocialLink,
 } from "@/lib/types"
 
-type AdminTab = "products" | "posts" | "profile"
+type AdminTab = "products" | "posts" | "home" | "profile"
 type ProductSubTab = "details" | "pricing" | "privacy" | "releases"
 
 const EMPTY_PRODUCT_FORM = {
@@ -154,7 +157,7 @@ export function AdminWorkspace() {
   const [quickNote, setQuickNote] = useState("")
   const [quickTag, setQuickTag] = useState("devlog")
 
-  // 个人资料与全局收款渠道
+  // 个人资料、全局收款渠道与首页展示配置
   const [profileForm, setProfileForm] = useState({
     display_name: "lijianqiao",
     headline: "",
@@ -165,6 +168,12 @@ export function AdminWorkspace() {
     payment_methods: DEFAULT_PAYMENT_METHODS.map((m) => ({
       ...m,
     })) as PaymentMethodConfig[],
+    home_config: {
+      ...DEFAULT_HOME_CONFIG,
+      featured_product_ids: [],
+      featured_article_ids: [],
+      featured_note_ids: [],
+    } as HomeDisplayConfig,
   })
 
   const notify = useCallback((msg: string) => {
@@ -190,6 +199,7 @@ export function AdminWorkspace() {
       bio_md: prof.bio_md,
       social_links: prof.social_links ?? [],
       payment_methods: normalizePaymentMethods(prof.payment_methods),
+      home_config: normalizeHomeConfig(prof.home_config),
     })
     return { prodList, postList }
   }, [])
@@ -503,7 +513,11 @@ export function AdminWorkspace() {
     setBusy(true)
     try {
       await updateAdminProfile(profileForm)
-      notify("个人资料已更新")
+      notify(
+        tab === "home"
+          ? "首页展示配置已保存，前台缓存已实时刷新"
+          : "个人资料与收款配置已更新"
+      )
     } catch (err) {
       notify(err instanceof Error ? err.message : "保存资料失败")
     } finally {
@@ -602,6 +616,7 @@ export function AdminWorkspace() {
               [
                 ["products", "作品与版本", products.length],
                 ["posts", "文章与随笔", posts.length],
+                ["home", "首页展示", profileForm.home_config.products_limit],
                 ["profile", "个人资料", 1],
               ] as const
             ).map(([key, label, count]) => (
@@ -657,6 +672,23 @@ export function AdminWorkspace() {
                         <polyline points="14 2 14 8 20 8" />
                         <line x1="8" y1="13" x2="16" y2="13" />
                         <line x1="8" y1="17" x2="13" y2="17" />
+                      </svg>
+                    )}
+                    {key === "home" && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
                       </svg>
                     )}
                     {key === "profile" && (
@@ -796,6 +828,46 @@ export function AdminWorkspace() {
               >
                 + 新建
               </button>
+            </div>
+          )}
+
+          {tab === "home" && (
+            <div className="space-y-2.5">
+              <h1 className="font-serif text-2xl font-normal text-[#141413]">
+                首页展示
+              </h1>
+              <p className="text-xs text-[#6c6a64] leading-relaxed">
+                自由设定首页作品（含 Live Inspection）、长文与随笔的展示上限、挑选条目与排列顺序。
+              </p>
+              <div className="rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] p-3 space-y-1.5 tabular-mono text-[11px] text-[#3d3d3a]">
+                <div className="flex justify-between">
+                  <span className="text-[#6c6a64]">作品 / Live</span>
+                  <span>
+                    上限 {profileForm.home_config.products_limit} ·{" "}
+                    {profileForm.home_config.featured_product_ids.length > 0
+                      ? `手动 ${profileForm.home_config.featured_product_ids.length} 项`
+                      : "自动"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6c6a64]">长文目录</span>
+                  <span>
+                    上限 {profileForm.home_config.articles_limit} ·{" "}
+                    {profileForm.home_config.featured_article_ids.length > 0
+                      ? `手动 ${profileForm.home_config.featured_article_ids.length} 项`
+                      : "自动"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6c6a64]">随笔手记</span>
+                  <span>
+                    上限 {profileForm.home_config.notes_limit} ·{" "}
+                    {profileForm.home_config.featured_note_ids.length > 0
+                      ? `手动 ${profileForm.home_config.featured_note_ids.length} 项`
+                      : "自动"}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1618,6 +1690,19 @@ export function AdminWorkspace() {
               </div>
             </div>
           </div>
+        )}
+
+        {tab === "home" && (
+          <HomeDisplayEditor
+            config={profileForm.home_config}
+            products={products}
+            posts={posts}
+            busy={busy}
+            onChange={(home_config) =>
+              setProfileForm((prev) => ({ ...prev, home_config }))
+            }
+            onSave={handleSaveProfile}
+          />
         )}
 
         {tab === "profile" && (

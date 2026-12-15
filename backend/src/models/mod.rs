@@ -40,6 +40,48 @@ fn default_true() -> bool {
     true
 }
 
+fn default_home_products_limit() -> i32 {
+    5
+}
+
+fn default_home_articles_limit() -> i32 {
+    5
+}
+
+fn default_home_notes_limit() -> i32 {
+    4
+}
+
+/// 首页展示策展配置（控制首页作品/Live Inspection、长文与随笔的展示数量、精选内容与顺序）
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HomeDisplayConfig {
+    #[serde(default = "default_home_products_limit")]
+    pub products_limit: i32,
+    #[serde(default)]
+    pub featured_product_ids: Vec<Uuid>,
+    #[serde(default = "default_home_articles_limit")]
+    pub articles_limit: i32,
+    #[serde(default)]
+    pub featured_article_ids: Vec<Uuid>,
+    #[serde(default = "default_home_notes_limit")]
+    pub notes_limit: i32,
+    #[serde(default)]
+    pub featured_note_ids: Vec<Uuid>,
+}
+
+impl Default for HomeDisplayConfig {
+    fn default() -> Self {
+        Self {
+            products_limit: default_home_products_limit(),
+            featured_product_ids: Vec::new(),
+            articles_limit: default_home_articles_limit(),
+            featured_article_ids: Vec::new(),
+            notes_limit: default_home_notes_limit(),
+            featured_note_ids: Vec::new(),
+        }
+    }
+}
+
 /// 站点个人资料行模型 (`site_profile`)
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct SiteProfile {
@@ -51,6 +93,7 @@ pub struct SiteProfile {
     pub status_text: String,
     pub social_links: Json<Vec<SocialLink>>,
     pub payment_methods: Json<Vec<PaymentMethodConfig>>,
+    pub home_config: Json<HomeDisplayConfig>,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -68,6 +111,8 @@ pub struct UpdateProfileRequest {
     pub social_links: Vec<SocialLink>,
     #[serde(default)]
     pub payment_methods: Option<Vec<PaymentMethodConfig>>,
+    #[serde(default)]
+    pub home_config: Option<HomeDisplayConfig>,
 }
 
 /// 自研产品行模型 (`products`)
@@ -411,6 +456,34 @@ pub fn validate_payment_methods(methods: &[PaymentMethodConfig]) -> AppResult<()
     Ok(())
 }
 
+/// 校验首页展示策展配置（数量范围合法且各精选列表内无重复 UUID）
+pub fn validate_home_config(cfg: &HomeDisplayConfig) -> AppResult<()> {
+    for (field, val) in [
+        ("products_limit", cfg.products_limit),
+        ("articles_limit", cfg.articles_limit),
+        ("notes_limit", cfg.notes_limit),
+    ] {
+        if !(0..=50).contains(&val) {
+            return Err(AppError::BadRequest(format!("{field} 必须在 0 到 50 之间")));
+        }
+    }
+
+    for (field, ids) in [
+        ("featured_product_ids", &cfg.featured_product_ids),
+        ("featured_article_ids", &cfg.featured_article_ids),
+        ("featured_note_ids", &cfg.featured_note_ids),
+    ] {
+        let mut seen = HashSet::with_capacity(ids.len());
+        for id in ids {
+            if !seen.insert(*id) {
+                return Err(AppError::BadRequest(format!("{field} 中存在重复项: {id}")));
+            }
+        }
+    }
+
+    Ok(())
+}
+
 /// 当随笔未手填 slug 时，自动生成 `note-YYYYMMDD-xxxxxx`
 pub fn generate_note_slug() -> String {
     let date = Utc::now().format("%Y%m%d");
@@ -516,5 +589,32 @@ mod tests {
             instructions: String::new(),
         }];
         assert!(validate_payment_methods(&bad_id).is_err());
+    }
+
+    #[test]
+    fn home_config_validation_checks_limits_and_unique_ids() {
+        let id1 = Uuid::new_v4();
+        let id2 = Uuid::new_v4();
+        let valid = HomeDisplayConfig {
+            products_limit: 5,
+            featured_product_ids: vec![id1, id2],
+            articles_limit: 4,
+            featured_article_ids: vec![id1],
+            notes_limit: 3,
+            featured_note_ids: vec![],
+        };
+        assert!(validate_home_config(&valid).is_ok());
+
+        let mut bad_limit = valid.clone();
+        bad_limit.products_limit = -1;
+        assert!(validate_home_config(&bad_limit).is_err());
+
+        let mut too_large = valid.clone();
+        too_large.articles_limit = 51;
+        assert!(validate_home_config(&too_large).is_err());
+
+        let mut dup_ids = valid;
+        dup_ids.featured_product_ids = vec![id1, id1];
+        assert!(validate_home_config(&dup_ids).is_err());
     }
 }
