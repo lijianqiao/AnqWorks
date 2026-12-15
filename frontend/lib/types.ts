@@ -73,6 +73,9 @@ export interface Product {
   latest_version: string
   pricing_enabled: boolean
   pricing_note: string
+  privacy_policy_md: string
+  privacy_policy_updated_at: string | null
+  ms_store_url: string
   sort_order: number
   is_published: boolean
   created_at: string
@@ -159,6 +162,8 @@ export interface UpsertProductInput {
   latest_version: string
   pricing_enabled?: boolean
   pricing_note?: string
+  privacy_policy_md?: string
+  ms_store_url?: string
   sort_order: number
   is_published: boolean
 }

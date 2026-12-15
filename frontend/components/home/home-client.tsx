@@ -25,6 +25,7 @@ import { Global3DWrapper } from "@/components/three/global-3d-wrapper"
 import { ProductPlayground } from "@/components/sandbox/product-playground"
 import { ArchitectureCodeBand } from "@/components/home/architecture-code-band"
 import { WritingSection } from "@/components/content/writing-section"
+import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
 
 interface HomeClientProps {
   profile: SiteProfile
@@ -315,6 +316,18 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                           className="flex items-center gap-3 shrink-0"
                           onClick={(e) => e.stopPropagation()}
                         >
+                          {product.ms_store_url && (
+                            <a
+                              href={product.ms_store_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="前往 Microsoft Store 下载安装"
+                              className="inline-flex items-center gap-1 text-[#141413] hover:text-[#cc785c] font-medium transition-colors"
+                            >
+                              <MicrosoftStoreIcon size={13} />
+                              <span>商店</span>
+                            </a>
+                          )}
                           {product.pricing_enabled && (
                             <Link
                               href={`/products/${product.slug}/pricing`}

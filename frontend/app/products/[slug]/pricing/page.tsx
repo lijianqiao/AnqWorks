@@ -69,12 +69,17 @@ export default async function ProductPricingPage({
   }
 
   const shortName = product.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+  const navCtaHref =
+    product.ms_store_url || product.download_url || `/products/${product.slug}`
+  const navCtaLabel = product.ms_store_url
+    ? "微软商店下载"
+    : `下载 ${shortName}`
 
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col">
       <TranslucentNav
-        primaryCtaHref={product.download_url || `/products/${product.slug}`}
-        primaryCtaLabel={`下载 ${shortName}`}
+        primaryCtaHref={navCtaHref}
+        primaryCtaLabel={navCtaLabel}
       />
 
       <main className="flex-1 pt-14 pb-24">

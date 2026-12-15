@@ -14,6 +14,7 @@ import Link from "next/link"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import type { Product } from "@/lib/types"
 import { EXPO_OUT, SPRING_PRECISION } from "@/lib/motion-tokens"
+import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
 
 interface InteractiveCommand {
   id: string
@@ -739,28 +740,41 @@ export function ProductPlayground({
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-mono text-[11px] text-[#24b47e] shrink-0">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#24b47e]" />
-                MIT / OPEN
+                {!activeProduct.github_repo && activeProduct.ms_store_url
+                  ? "MICROSOFT STORE"
+                  : "MIT / OPEN"}
               </span>
             </div>
 
             <div className="p-5 flex-1 flex flex-col justify-between gap-4 text-xs">
-              {/* 一键复制快启命令盒 */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] tabular-mono text-[#6c6a64]">
-                  <span>{isReleaseLink ? "CLI DOWNLOAD" : "CLONE REPO"}</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyQuickCommand}
-                    className="editorial-link text-[11px]"
-                  >
-                    {copiedSlug === activeProduct.slug ? "已复制 ✓" : "复制命令"}
-                  </button>
+              {/* 一键复制快启命令盒（纯微软商店产品显示商店分发说明） */}
+              {!activeProduct.github_repo && activeProduct.ms_store_url ? (
+                <div className="rounded-[8px] border border-[#ebe6df] bg-[#faf9f5] px-4 py-3.5 space-y-1.5">
+                  <div className="tabular-mono text-[11px] text-[#6c6a64]">
+                    MICROSOFT STORE · OFFICIAL RELEASE
+                  </div>
+                  <p className="text-[12.5px] leading-relaxed text-[#252523]">
+                    通过微软应用商店官方通道安装与自动更新，支持基础版免费使用与 Pro 进阶功能。
+                  </p>
                 </div>
-                <div className="px-3 py-2.5 rounded-[8px] bg-[#181715] text-[#faf9f5] tabular-mono text-[11.5px] overflow-x-auto whitespace-nowrap border border-[#2e2c28]">
-                  <span className="text-[#cc785c] mr-1.5">$</span>
-                  <span>{quickCommand}</span>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] tabular-mono text-[#6c6a64]">
+                    <span>{isReleaseLink ? "CLI DOWNLOAD" : "CLONE REPO"}</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyQuickCommand}
+                      className="editorial-link text-[11px]"
+                    >
+                      {copiedSlug === activeProduct.slug ? "已复制 ✓" : "复制命令"}
+                    </button>
+                  </div>
+                  <div className="px-3 py-2.5 rounded-[8px] bg-[#181715] text-[#faf9f5] tabular-mono text-[11.5px] overflow-x-auto whitespace-nowrap border border-[#2e2c28]">
+                    <span className="text-[#cc785c] mr-1.5">$</span>
+                    <span>{quickCommand}</span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="space-y-3">
                 <div className="pt-3 border-t border-[#ebe6df] space-y-2 tabular-mono text-[#6c6a64]">
@@ -779,6 +793,22 @@ export function ProductPlayground({
                 </div>
 
                 <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                  {activeProduct.ms_store_url && (
+                    <a
+                      href={activeProduct.ms_store_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`press-btn h-10 px-4 rounded-[8px] inline-flex items-center gap-2 text-[13px] font-medium ${
+                        activeProduct.download_url
+                          ? "bg-[#181715] hover:bg-[#2a2825] text-[#faf9f5]"
+                          : "bg-[#cc785c] hover:bg-[#a9583e] text-white"
+                      }`}
+                    >
+                      <MicrosoftStoreIcon size={15} />
+                      <span>微软商店安装</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
                   {activeProduct.download_url && (
                     <a
                       href={activeProduct.download_url}

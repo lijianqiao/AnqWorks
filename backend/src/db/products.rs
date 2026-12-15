@@ -24,7 +24,8 @@ pub async fn list_public_products(pool: &PgPool) -> AppResult<Vec<Product>> {
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
+               ms_store_url, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE is_published = true
         ORDER BY sort_order ASC, created_at DESC
@@ -42,7 +43,8 @@ pub async fn get_public_product_by_slug(pool: &PgPool, slug: &str) -> AppResult<
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
+               ms_store_url, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE slug = $1 AND is_published = true
         "#,
@@ -72,8 +74,8 @@ pub async fn list_admin_products(pool: &PgPool) -> AppResult<Vec<AdminProductIte
         r#"
         SELECT p.id, p.slug, p.name, p.summary, p.description_md, p.status, p.platforms,
                p.github_repo, p.download_url, p.cover_url, p.model_url, p.latest_version,
-               p.pricing_enabled, p.pricing_note, p.sort_order, p.is_published,
-               p.created_at, p.updated_at,
+               p.pricing_enabled, p.pricing_note, p.privacy_policy_md, p.privacy_policy_updated_at,
+               p.ms_store_url, p.sort_order, p.is_published, p.created_at, p.updated_at,
                (SELECT COUNT(*) FROM releases r WHERE r.product_id = p.id) AS release_count,
                (SELECT COUNT(*) FROM product_pricing_plans pp WHERE pp.product_id = p.id AND pp.is_enabled = true) AS pricing_plan_count
         FROM products p
@@ -92,7 +94,8 @@ pub async fn get_product_by_id(pool: &PgPool, id: Uuid) -> AppResult<Product> {
         r#"
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
-               pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
+               pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
+               ms_store_url, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE id = $1
         "#,
@@ -110,12 +113,19 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
         INSERT INTO products (
             slug, name, summary, description_md, status, platforms,
             github_repo, download_url, cover_url, model_url,
-            latest_version, pricing_enabled, pricing_note, sort_order, is_published
+            latest_version, pricing_enabled, pricing_note,
+            privacy_policy_md, privacy_policy_updated_at,
+            ms_store_url, sort_order, is_published
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+            $14, CASE WHEN btrim($14) = '' THEN NULL ELSE now() END,
+            $15, $16, $17
+        )
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
-                  pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
+                  pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
+                  ms_store_url, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(req.slug.trim())
@@ -131,6 +141,8 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
     .bind(req.latest_version.trim())
     .bind(req.pricing_enabled)
     .bind(req.pricing_note.trim())
+    .bind(&req.privacy_policy_md)
+    .bind(req.ms_store_url.trim())
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_one(pool)
@@ -161,13 +173,21 @@ pub async fn update_product(
             latest_version = $12,
             pricing_enabled = $13,
             pricing_note = $14,
-            sort_order = $15,
-            is_published = $16,
+            privacy_policy_md = $15,
+            privacy_policy_updated_at = CASE
+                WHEN btrim($15) = '' THEN NULL
+                WHEN privacy_policy_md IS DISTINCT FROM $15 THEN now()
+                ELSE COALESCE(privacy_policy_updated_at, now())
+            END,
+            ms_store_url = $16,
+            sort_order = $17,
+            is_published = $18,
             updated_at = now()
         WHERE id = $1
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
-                  pricing_enabled, pricing_note, sort_order, is_published, created_at, updated_at
+                  pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
+                  ms_store_url, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(id)
@@ -184,6 +204,8 @@ pub async fn update_product(
     .bind(req.latest_version.trim())
     .bind(req.pricing_enabled)
     .bind(req.pricing_note.trim())
+    .bind(&req.privacy_policy_md)
+    .bind(req.ms_store_url.trim())
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_optional(pool)

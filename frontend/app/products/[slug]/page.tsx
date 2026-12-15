@@ -21,6 +21,7 @@ import {
 import { TranslucentNav } from "@/components/layout/translucent-nav"
 import { MonumentalFooter } from "@/components/layout/monumental-footer"
 import { MarkdownView } from "@/components/content/markdown-view"
+import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
 
 export const dynamic = "force-dynamic"
 
@@ -74,24 +75,40 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   }
 
   const shortName = product.name.replace(/（.*?）|\(.*?\)/g, "").trim()
+  const hasPrivacyPolicy = Boolean(product.privacy_policy_md?.trim())
+  const primaryNavHref =
+    product.ms_store_url || product.download_url || "/#products"
+  const primaryNavLabel = product.ms_store_url
+    ? "微软商店下载"
+    : `下载 ${shortName}`
 
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col">
       <TranslucentNav
-        primaryCtaHref={product.download_url || "/#download"}
-        primaryCtaLabel={`下载 ${shortName}`}
+        primaryCtaHref={primaryNavHref}
+        primaryCtaLabel={primaryNavLabel}
       />
 
       <main className="flex-1 pt-14 pb-24">
         <div className="wrap space-y-14">
           {/* 顶部面包屑与作品主视觉头 */}
           <div className="space-y-6 pb-10 border-b border-[#e6dfd8]">
-            <Link
-              href="/#products"
-              className="editorial-link tabular-mono text-xs"
-            >
-              ← 返回作品矩阵
-            </Link>
+            <div className="flex flex-wrap items-center gap-4 tabular-mono text-xs text-[#6c6a64]">
+              <Link href="/#products" className="editorial-link">
+                ← 返回作品矩阵
+              </Link>
+              {hasPrivacyPolicy && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    href={`/products/${product.slug}/privacy`}
+                    className="hover:text-[#141413] transition-colors"
+                  >
+                    隐私策略
+                  </Link>
+                </>
+              )}
+            </div>
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="space-y-4 max-w-2xl">
@@ -126,6 +143,22 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
+                {product.ms_store_url && (
+                  <a
+                    href={product.ms_store_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`press-btn h-10 px-5 rounded-[8px] inline-flex items-center gap-2 text-[14px] font-medium ${
+                      product.download_url
+                        ? "bg-[#181715] hover:bg-[#2a2825] text-[#faf9f5]"
+                        : "bg-[#cc785c] hover:bg-[#a9583e] text-white"
+                    }`}
+                  >
+                    <MicrosoftStoreIcon size={16} />
+                    <span>微软商店安装</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
                 {product.pricing_enabled && (
                   <Link
                     href={`/products/${product.slug}/pricing`}
@@ -156,6 +189,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <span>{product.github_repo}</span>
                     <span>↗</span>
                   </a>
+                )}
+                {hasPrivacyPolicy && (
+                  <Link
+                    href={`/products/${product.slug}/privacy`}
+                    className="press-btn h-10 px-4 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#6c6a64] hover:text-[#141413] inline-flex items-center text-[13px] font-medium"
+                  >
+                    隐私策略
+                  </Link>
                 )}
               </div>
             </div>

@@ -87,6 +87,9 @@ pub struct Product {
     pub latest_version: String,
     pub pricing_enabled: bool,
     pub pricing_note: String,
+    pub privacy_policy_md: String,
+    pub privacy_policy_updated_at: Option<DateTime<Utc>>,
+    pub ms_store_url: String,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
@@ -110,6 +113,9 @@ pub struct AdminProductItem {
     pub latest_version: String,
     pub pricing_enabled: bool,
     pub pricing_note: String,
+    pub privacy_policy_md: String,
+    pub privacy_policy_updated_at: Option<DateTime<Utc>>,
+    pub ms_store_url: String,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
@@ -236,6 +242,10 @@ pub struct UpsertProductRequest {
     pub pricing_enabled: bool,
     #[serde(default)]
     pub pricing_note: String,
+    #[serde(default)]
+    pub privacy_policy_md: String,
+    #[serde(default)]
+    pub ms_store_url: String,
     #[serde(default = "default_sort_order")]
     pub sort_order: i32,
     #[serde(default)]

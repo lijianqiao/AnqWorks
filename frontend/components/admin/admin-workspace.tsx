@@ -61,7 +61,7 @@ import type {
 } from "@/lib/types"
 
 type AdminTab = "products" | "posts" | "profile"
-type ProductSubTab = "details" | "pricing" | "releases"
+type ProductSubTab = "details" | "pricing" | "privacy" | "releases"
 
 const EMPTY_PRODUCT_FORM = {
   slug: "",
@@ -77,8 +77,36 @@ const EMPTY_PRODUCT_FORM = {
   latest_version: "",
   pricing_enabled: false,
   pricing_note: "",
+  privacy_policy_md: "",
+  ms_store_url: "",
   sort_order: 100,
   is_published: false,
+}
+
+function buildPrivacyPolicyTemplate(productName: string): string {
+  const name = productName.trim() || "本产品"
+  return `## 1. 总则
+
+感谢你使用 **${name}**。我们高度重视你的个人隐私与数据安全，本隐私策略说明本应用在运行过程中如何处理数据与系统权限。
+
+## 2. 数据收集与本地存储
+
+- **本地优先**：${name} 的核心配置与个人数据默认保存在你的本机设备中，不会在未经你明确同意的情况下上传至第三方服务器。
+- **零追踪承诺**：本应用不植入广告追踪 SDK，不出售、不出租你的任何个人信息。
+
+## 3. 联网与增值功能（如适用）
+
+- 若你通过 Microsoft Store 获取应用或订阅 Pro 功能，订单支付与授权核验由对应应用商店或支付平台依照其隐私条款处理，本应用不直接存储你的银行卡或支付密码。
+- 当你主动检查更新或使用在线功能时，仅会传输完成该请求所必需的最少网络信息。
+
+## 4. 系统权限说明
+
+- 本应用仅在对应功能触发时申请必要的系统权限，你可以随时在操作系统设置中关闭相关权限。
+
+## 5. 隐私策略更新与联系方式
+
+- 随着版本迭代，我们可能会适时修订本隐私策略并在本页同步更新日期。
+- 如有任何隐私相关疑问或数据删除请求，欢迎通过 AnqWorks 主页公布的联系方式与开发者联系。`
 }
 
 const EMPTY_POST_FORM = {
@@ -114,6 +142,7 @@ export function AdminWorkspace() {
   const [newRelUrl, setNewRelUrl] = useState("")
   const [newRelLog, setNewRelLog] = useState("")
   const [previewProductMd, setPreviewProductMd] = useState(false)
+  const [previewPrivacyMd, setPreviewPrivacyMd] = useState(false)
 
   const [posts, setPosts] = useState<Post[]>([])
   const [postFilter, setPostFilter] = useState<"all" | PostKind>("all")
@@ -181,9 +210,12 @@ export function AdminWorkspace() {
       latest_version: item.latest_version,
       pricing_enabled: item.pricing_enabled,
       pricing_note: item.pricing_note ?? "",
+      privacy_policy_md: item.privacy_policy_md ?? "",
+      ms_store_url: item.ms_store_url ?? "",
       sort_order: item.sort_order,
       is_published: item.is_published,
     })
+    setPreviewPrivacyMd(false)
     const [relsRes, pricingRes] = await Promise.allSettled([
       fetchAdminReleases(item.id),
       fetchAdminProductPricing(item.id),
@@ -264,6 +296,8 @@ export function AdminWorkspace() {
         latest_version: productForm.latest_version.trim(),
         pricing_enabled: productForm.pricing_enabled,
         pricing_note: productForm.pricing_note,
+        privacy_policy_md: productForm.privacy_policy_md,
+        ms_store_url: productForm.ms_store_url.trim(),
         sort_order: Number(productForm.sort_order) || 100,
         is_published: productForm.is_published,
       }
@@ -812,7 +846,9 @@ export function AdminWorkspace() {
                     <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
                       /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
                       {p.release_count} 版本
+                      {p.ms_store_url ? " · 商店" : ""}
                       {p.pricing_enabled ? ` · 定价(${p.pricing_plan_count}档)` : ""}
+                      {p.privacy_policy_md?.trim() ? " · 隐私" : ""}
                     </div>
                   </div>
                   <span className="tabular-mono text-xs text-[#6c6a64]">→</span>
@@ -895,7 +931,7 @@ export function AdminWorkspace() {
                   {selectedProductId ? `编辑作品：${productForm.name}` : "新建作品"}
                 </h2>
                 {selectedProductId && (
-                  <div className="inline-flex items-center gap-1 rounded-[8px] border border-[#e6dfd8] bg-[#f5f0e8] p-1 text-xs">
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-[8px] border border-[#e6dfd8] bg-[#f5f0e8] p-1 text-xs">
                     {(
                       [
                         ["details", "基础与详情"],
@@ -904,6 +940,12 @@ export function AdminWorkspace() {
                           productForm.pricing_enabled
                             ? "定价方案 · 已开启"
                             : "定价方案",
+                        ],
+                        [
+                          "privacy",
+                          productForm.privacy_policy_md.trim()
+                            ? "隐私策略 · 已配置"
+                            : "隐私策略",
                         ],
                         ["releases", `版本日志 (${releases.length})`],
                       ] as const
@@ -925,15 +967,17 @@ export function AdminWorkspace() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {selectedProductId && productSubTab !== "pricing" && (
-                  <button
-                    disabled={busy}
-                    onClick={handleSyncGithub}
-                    className="press-btn px-3 py-1.5 rounded-[8px] bg-[#efe9de] hover:bg-[#e8e0d2] text-[#141413] text-xs font-medium disabled:opacity-50"
-                  >
-                    一键同步 GitHub Releases
-                  </button>
-                )}
+                {selectedProductId &&
+                  productSubTab !== "pricing" &&
+                  productSubTab !== "privacy" && (
+                    <button
+                      disabled={busy}
+                      onClick={handleSyncGithub}
+                      className="press-btn px-3 py-1.5 rounded-[8px] bg-[#efe9de] hover:bg-[#e8e0d2] text-[#141413] text-xs font-medium disabled:opacity-50"
+                    >
+                      一键同步 GitHub Releases
+                    </button>
+                  )}
                 {productSubTab === "details" && (
                   <button
                     onClick={() => setPreviewProductMd((v) => !v)}
@@ -964,6 +1008,119 @@ export function AdminWorkspace() {
                 onChangeDrafts={setPricingDrafts}
                 onSave={handleSaveProductPricing}
               />
+            ) : productSubTab === "privacy" && selectedProductId ? (
+              <div className="space-y-5">
+                <div className="rounded-[10px] border border-[#e6dfd8] bg-[#f5f0e8] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-medium text-[#141413]">
+                      产品独立隐私策略（Markdown）
+                    </div>
+                    <p className="text-xs text-[#6c6a64]">
+                      {productForm.privacy_policy_md.trim()
+                        ? "已填写内容，作品详情页与定价页会自动露出「隐私策略」入口。"
+                        : "留空时前台详情页不显示隐私策略入口；填写后可作为微软商店等平台的隐私链接。"}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {productForm.slug && (
+                      <>
+                        <Link
+                          href={`/products/${productForm.slug}/privacy`}
+                          target="_blank"
+                          className="tabular-mono text-xs text-[#cc785c] hover:underline px-1.5"
+                        >
+                          预览 /products/{productForm.slug}/privacy ↗
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = `${window.location.origin}/products/${productForm.slug}/privacy`
+                            try {
+                              await navigator.clipboard.writeText(url)
+                              notify("已复制隐私策略公开链接")
+                            } catch {
+                              notify("复制失败，请手动复制预览链接")
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-white hover:bg-[#efe9de] text-xs text-[#141413]"
+                        >
+                          复制公开链接
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          productForm.privacy_policy_md.trim() &&
+                          !window.confirm(
+                            "当前已有隐私策略内容，确认用常用模板覆盖吗？"
+                          )
+                        ) {
+                          return
+                        }
+                        setProductForm((prev) => ({
+                          ...prev,
+                          privacy_policy_md: buildPrivacyPolicyTemplate(
+                            prev.name
+                          ),
+                        }))
+                        setPreviewPrivacyMd(false)
+                      }}
+                      className="px-2.5 py-1.5 rounded-[8px] bg-[#efe9de] hover:bg-[#e8e0d2] text-xs text-[#141413]"
+                    >
+                      填入常用模板
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPrivacyMd((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-white text-xs text-[#141413]"
+                    >
+                      {previewPrivacyMd ? "返回编辑" : "预览 MD"}
+                    </button>
+                  </div>
+                </div>
+
+                {previewPrivacyMd ? (
+                  <div className="rounded-lg bg-[#faf9f5] p-6 border border-[#e6dfd8] min-h-[320px]">
+                    {productForm.privacy_policy_md.trim() ? (
+                      <MarkdownView content={productForm.privacy_policy_md} />
+                    ) : (
+                      <p className="text-sm text-[#6c6a64]">
+                        暂无内容，可点击上方「填入常用模板」快速生成。
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    rows={16}
+                    value={productForm.privacy_policy_md}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        privacy_policy_md: e.target.value,
+                      })
+                    }
+                    placeholder="使用 Markdown 编写该产品的隐私策略（留空表示不展示隐私策略入口）..."
+                    className="w-full px-3.5 py-3 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-sm leading-relaxed tabular-mono"
+                  />
+                )}
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-xs text-[#6c6a64]">
+                    仅当正文内容发生变更时，系统才会刷新隐私策略页上的「更新日期」。
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleSaveProduct}
+                    className="press-btn px-5 py-2.5 rounded-lg bg-[#cc785c] hover:bg-[#a9583e] text-white text-sm font-medium disabled:opacity-50"
+                  >
+                    保存隐私策略并更新前台
+                  </button>
+                </div>
+              </div>
             ) : productSubTab === "releases" && selectedProductId ? (
               <div className="space-y-4">
                 <div className="rounded-lg bg-[#f5f0e8] p-4 space-y-2.5">
@@ -1142,21 +1299,40 @@ export function AdminWorkspace() {
               </label>
             </div>
 
-            <label className="block space-y-1">
-              <span className="text-xs text-[#6c6a64]">
-                GitHub Releases 下载直链
-              </span>
-              <input
-                value={productForm.download_url}
-                onChange={(e) =>
-                  setProductForm({
-                    ...productForm,
-                    download_url: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
-              />
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs text-[#6c6a64]">
+                  GitHub Releases 下载直链（可选）
+                </span>
+                <input
+                  value={productForm.download_url}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      download_url: e.target.value,
+                    })
+                  }
+                  placeholder="https://github.com/..."
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#6c6a64]">
+                  微软商店下载链接（Microsoft Store，可选）
+                </span>
+                <input
+                  value={productForm.ms_store_url}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      ms_store_url: e.target.value,
+                    })
+                  }
+                  placeholder="https://apps.microsoft.com/detail/..."
+                  className="w-full px-3 py-2 rounded-md bg-[#faf9f5] border border-[#e6dfd8] text-xs tabular-mono"
+                />
+              </label>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">

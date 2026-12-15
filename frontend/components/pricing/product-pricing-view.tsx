@@ -18,6 +18,7 @@ import {
   normalizePaymentMethods,
 } from "@/lib/pricing"
 import { MarkdownView } from "@/components/content/markdown-view"
+import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
 import { CheckoutDialog } from "./checkout-dialog"
 
 interface ProductPricingViewProps {
@@ -60,6 +61,17 @@ export function ProductPricingView({
           <Link href="/#products" className="hover:text-[#141413] transition-colors">
             作品矩阵
           </Link>
+          {Boolean(product.privacy_policy_md?.trim()) && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={`/products/${product.slug}/privacy`}
+                className="hover:text-[#141413] transition-colors"
+              >
+                隐私策略
+              </Link>
+            </>
+          )}
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -122,6 +134,18 @@ export function ProductPricingView({
             >
               查看产品详情
             </Link>
+            {product.ms_store_url && (
+              <a
+                href={product.ms_store_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn h-10 px-5 rounded-[8px] bg-[#cc785c] hover:bg-[#a9583e] text-white inline-flex items-center gap-2 text-sm font-medium"
+              >
+                <MicrosoftStoreIcon size={15} />
+                <span>微软商店安装</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.download_url && (
               <a
                 href={product.download_url}
