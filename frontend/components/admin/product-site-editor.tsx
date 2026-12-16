@@ -5,9 +5,10 @@
  *
  * 数据流说明：
  * 1. 受控接收 `siteEnabled` 与 `siteConfig`，支持开关 `<slug>.anqworks.cc` 独立官网；
- * 2. 支持直传产品专属 Logo 与 Hero 主视觉图到 Supabase Storage（`sites` 目录）；
- * 3. 支持可视化增删核心特性卡片、FAQ 问答、反馈入口与服务条款 Markdown（带一键模板）；
- * 4. 点击保存后调用父级 `onSave()` 持久化到 `products` 表并刷新缓存。
+ * 2. 顶部提供「现有样式 + 浅色 5 套 + 深色 5 套」风格选择器，带三色色块、产品适配提示
+ *    以及免保存即时预览链接（`/sites/<slug>?preview_theme=<id>`）；
+ * 3. 「覆盖强调色（可选）」支持一键恢复风格默认，并使用 `checkAccentContrast` 在对比度 < 3:1 时提示；
+ * 4. 支持配置主按钮、亮点数字（最多 3 组）、核心特性（含每条配图直传）、FAQ、结尾标语与服务条款。
  */
 
 import { useState } from "react"
@@ -15,36 +16,69 @@ import Link from "next/link"
 import type { ProductSiteConfig } from "@/lib/types"
 import {
   buildTermsTemplate,
-  DEFAULT_PRODUCT_ACCENT,
+  getProductShortName,
   getProductSiteUrl,
 } from "@/lib/product-site"
+import {
+  checkAccentContrast,
+  resolveSiteTheme,
+  SITE_THEME_IDS,
+  SITE_THEMES,
+  type SiteThemeId,
+} from "@/lib/site-themes"
 import { MarkdownView } from "@/components/content/markdown-view"
+
+export type SiteImageUploadField =
+  | "logo_url"
+  | "hero_image_url"
+  | `features.${number}.image_url`
 
 const ACCENT_SWATCHES = [
   { label: "陶土红", value: "#cc785c" },
-  { label: "暖炭黑", value: "#181715" },
-  { label: "靛海蓝", value: "#2563eb" },
-  { label: "松石绿", value: "#0f766e" },
-  { label: "琥珀棕", value: "#b45309" },
-  { label: "石墨紫", value: "#6d28d9" },
+  { label: "链接蓝", value: "#0066cc" },
+  { label: "青蓝", value: "#00b2d6" },
+  { label: "暖橙", value: "#d9730d" },
+  { label: "松绿", value: "#2f6b52" },
+  { label: "薰衣草", value: "#5e6ad2" },
 ]
+
+const THEMES_PREFER_SCREENSHOT = new Set<SiteThemeId>(["stage", "slant", "notes"])
+const THEMES_HIGHLIGHT_PRICING = new Set<SiteThemeId>(["slant", "round"])
 
 interface ProductSiteEditorProps {
   productSlug: string
   productName: string
+  productCoverUrl: string
+  pricingEnabled: boolean
   siteEnabled: boolean
   siteConfig: ProductSiteConfig
   busy: boolean
   onToggleEnabled: (enabled: boolean) => void
   onChangeConfig: (cfg: ProductSiteConfig) => void
-  onUploadImage: (file: File, field: "logo_url" | "hero_image_url") => void
+  onUploadImage: (file: File, field: SiteImageUploadField) => void
   onSave: () => void
   onNotify: (msg: string) => void
+}
+
+function CharHint({ value, max }: { value: string; max: number }) {
+  const len = Array.from(value.trim()).length
+  const over = len > max
+  return (
+    <span
+      className={`tabular-mono text-[11px] ${
+        over ? "text-[#b45309] font-medium" : "text-[#8e8b82]"
+      }`}
+    >
+      {len}/{max} 字
+    </span>
+  )
 }
 
 export function ProductSiteEditor({
   productSlug,
   productName,
+  productCoverUrl,
+  pricingEnabled,
   siteEnabled,
   siteConfig,
   busy,
@@ -56,25 +90,59 @@ export function ProductSiteEditor({
 }: ProductSiteEditorProps) {
   const [previewTerms, setPreviewTerms] = useState(false)
 
+  const shortName = getProductShortName(productName || "本产品")
+  const activeTheme = resolveSiteTheme(siteConfig.theme)
   const liveUrl = productSlug ? getProductSiteUrl(productSlug) : ""
-  const previewPath = productSlug ? `/sites/${productSlug}` : ""
+  const previewPath = productSlug
+    ? `/sites/${productSlug}${activeTheme !== "classic" ? `?preview_theme=${activeTheme}` : ""}`
+    : ""
+  const hasScreenshot = Boolean(
+    siteConfig.hero_image_url.trim() || productCoverUrl.trim()
+  )
+  const contrastWarning = checkAccentContrast(
+    activeTheme,
+    siteConfig.accent_color
+  )
+
+  const lightThemes = SITE_THEME_IDS.filter(
+    (id) => SITE_THEMES[id].group === "light"
+  )
+  const darkThemes = SITE_THEME_IDS.filter(
+    (id) => SITE_THEMES[id].group === "dark"
+  )
 
   function patch(partial: Partial<ProductSiteConfig>) {
     onChangeConfig({ ...siteConfig, ...partial })
+  }
+
+  function addStat() {
+    if (siteConfig.stats.length >= 3) return
+    patch({ stats: [...siteConfig.stats, { value: "", label: "" }] })
+  }
+
+  function updateStat(index: number, key: "value" | "label", value: string) {
+    const next = siteConfig.stats.map((item, i) =>
+      i === index ? { ...item, [key]: value } : item
+    )
+    patch({ stats: next })
+  }
+
+  function removeStat(index: number) {
+    patch({ stats: siteConfig.stats.filter((_, i) => i !== index) })
   }
 
   function addFeature() {
     patch({
       features: [
         ...siteConfig.features,
-        { badge: "", title: "", description: "" },
+        { badge: "", title: "", description: "", image_url: "" },
       ],
     })
   }
 
   function updateFeature(
     index: number,
-    key: "badge" | "title" | "description",
+    key: "badge" | "title" | "description" | "image_url",
     value: string
   ) {
     const next = siteConfig.features.map((item, i) =>
@@ -108,6 +176,56 @@ export function ProductSiteEditor({
     patch({ faqs: siteConfig.faqs.filter((_, i) => i !== index) })
   }
 
+  function getThemeHint(id: SiteThemeId): string | null {
+    if (!hasScreenshot && THEMES_PREFER_SCREENSHOT.has(id)) {
+      return "建议配截图"
+    }
+    if (!pricingEnabled && THEMES_HIGHLIGHT_PRICING.has(id)) {
+      return "定价区不显示"
+    }
+    return null
+  }
+
+  function renderThemeCard(
+    id: SiteThemeId | "",
+    name: string,
+    swatch: [string, string, string],
+    hint?: string | null
+  ) {
+    const selected = (siteConfig.theme || "") === id
+    return (
+      <button
+        key={id || "classic"}
+        type="button"
+        onClick={() => patch({ theme: id })}
+        className={`text-left rounded-[10px] border p-3 transition-all cursor-pointer space-y-2 ${
+          selected
+            ? "border-[#141413] bg-[#f5f0e8] ring-1 ring-[#141413]"
+            : "border-[#e6dfd8] bg-white hover:border-[#c8bfb5]"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-medium text-[#141413] truncate">
+            {name}
+          </span>
+          <span className="inline-flex items-center gap-1 shrink-0">
+            {swatch.map((hex, i) => (
+              <span
+                key={i}
+                className="h-3.5 w-3.5 rounded-full border border-black/15"
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-1 text-[11px] tabular-mono text-[#6c6a64]">
+          <span>{id || "classic"}</span>
+          {hint && <span className="text-[#b45309] truncate">{hint}</span>}
+        </div>
+      </button>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* 总开关与地址预览栏 */}
@@ -139,7 +257,7 @@ export function ProductSiteEditor({
                 target="_blank"
                 className="px-3 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-white hover:bg-[#efe9de] text-xs text-[#141413]"
               >
-                站内预览 {previewPath} ↗
+                预览当前风格 ↗
               </Link>
               <a
                 href={liveUrl}
@@ -168,38 +286,108 @@ export function ProductSiteEditor({
         </div>
       </div>
 
-      {/* 品牌外观：强调色、Logo 与 Hero 图 */}
+      {/* 官网风格选择器（默认 + 浅色 5 套 + 深色 5 套） */}
+      <div className="rounded-[12px] border border-[#e6dfd8] bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-medium text-[#141413]">官网风格</div>
+            <p className="text-xs text-[#6c6a64]">
+              切换风格会同步改变配色、字体与首页模块排布；留空使用「现有样式」，点击上方「预览当前风格」可免保存直接看效果。
+            </p>
+          </div>
+          {productSlug && siteEnabled && (
+            <Link
+              href={previewPath}
+              target="_blank"
+              className="tabular-mono text-xs text-[#cc785c] hover:underline"
+            >
+              {previewPath} ↗
+            </Link>
+          )}
+        </div>
+
+        {/* 默认兼容样式 */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {renderThemeCard(
+            "",
+            "现有样式（默认）",
+            ["#faf9f5", "#141413", "#cc785c"],
+            null
+          )}
+        </div>
+
+        {/* 浅色 5 套 */}
+        <div className="space-y-2">
+          <div className="text-[11px] font-medium text-[#6c6a64]">
+            浅色风格（5 套）
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {lightThemes.map((id) =>
+              renderThemeCard(
+                id,
+                SITE_THEMES[id].name,
+                SITE_THEMES[id].swatch,
+                getThemeHint(id)
+              )
+            )}
+          </div>
+        </div>
+
+        {/* 深色 5 套 */}
+        <div className="space-y-2">
+          <div className="text-[11px] font-medium text-[#6c6a64]">
+            深色风格（5 套）
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {darkThemes.map((id) =>
+              renderThemeCard(
+                id,
+                SITE_THEMES[id].name,
+                SITE_THEMES[id].swatch,
+                getThemeHint(id)
+              )
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 品牌视觉、覆盖强调色与主按钮 */}
       <div className="rounded-[12px] border border-[#e6dfd8] bg-white p-5 space-y-5">
         <div className="text-sm font-medium text-[#141413]">
-          品牌视觉与 Hero 首屏
+          品牌外观、主按钮与 Hero 首屏
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="block text-xs text-[#6c6a64]">
-              主题强调色（留空默认 {DEFAULT_PRODUCT_ACCENT}）
+              覆盖强调色（可选，留空自动使用所选风格默认色）
             </label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={siteConfig.accent_color || DEFAULT_PRODUCT_ACCENT}
+                value={
+                  siteConfig.accent_color ||
+                  (activeTheme === "classic"
+                    ? "#cc785c"
+                    : SITE_THEMES[activeTheme].swatch[2])
+                }
                 onChange={(e) => patch({ accent_color: e.target.value })}
-                aria-label="选择主题强调色"
+                aria-label="选择覆盖强调色"
                 className="h-9 w-10 rounded-[6px] border border-[#e6dfd8] bg-white p-0.5 cursor-pointer"
               />
               <input
                 value={siteConfig.accent_color}
                 onChange={(e) => patch({ accent_color: e.target.value })}
-                placeholder="#cc785c"
+                placeholder="留空用风格默认"
                 className="flex-1 h-9 px-3 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] tabular-mono text-xs text-[#141413]"
               />
               {siteConfig.accent_color && (
                 <button
                   type="button"
                   onClick={() => patch({ accent_color: "" })}
-                  className="px-2.5 h-9 rounded-[8px] border border-[#e6dfd8] text-xs text-[#6c6a64] hover:text-[#141413]"
+                  className="px-2.5 h-9 rounded-[8px] border border-[#e6dfd8] text-xs text-[#6c6a64] hover:text-[#141413] shrink-0"
                 >
-                  重置
+                  用风格默认
                 </button>
               )}
             </div>
@@ -219,6 +407,11 @@ export function ProductSiteEditor({
                 </button>
               ))}
             </div>
+            {contrastWarning && (
+              <p className="rounded-[8px] border border-[#f59e0b]/40 bg-[#fffbeb] px-3 py-2 text-[11.5px] text-[#92400e]">
+                {contrastWarning}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -249,11 +442,44 @@ export function ProductSiteEditor({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* 主按钮自定义 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#efe9de]">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs text-[#6c6a64]">
+                主按钮文字（留空自动推导，如「在 Microsoft Store 获取」）
+              </label>
+              <CharHint value={siteConfig.primary_cta_label} max={16} />
+            </div>
+            <input
+              value={siteConfig.primary_cta_label}
+              onChange={(e) => patch({ primary_cta_label: e.target.value })}
+              placeholder="例如：免费下载 / 查看在线演示"
+              className="w-full h-9 px-3 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-sm text-[#141413]"
+            />
+          </div>
           <div className="space-y-1.5">
             <label className="block text-xs text-[#6c6a64]">
-              首屏角标文案（如：WINDOWS 原生磁盘清理）
+              主按钮链接（留空依次取微软商店 → 下载链接 → GitHub）
             </label>
+            <input
+              value={siteConfig.primary_cta_url}
+              onChange={(e) => patch({ primary_cta_url: e.target.value })}
+              placeholder="https://... 或 ms-windows-store://..."
+              className="w-full h-9 px-3 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-xs tabular-mono text-[#141413]"
+            />
+          </div>
+        </div>
+
+        {/* Hero 标题与副标题 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#efe9de]">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs text-[#6c6a64]">
+                首屏角标文案（如：Windows 10/11 · 基础功能免费）
+              </label>
+              <CharHint value={siteConfig.hero_badge} max={16} />
+            </div>
             <input
               value={siteConfig.hero_badge}
               onChange={(e) => patch({ hero_badge: e.target.value })}
@@ -262,34 +488,40 @@ export function ProductSiteEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs text-[#6c6a64]">
-              首屏大标题（留空默认产品名：{productName || "未命名"}）
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs text-[#6c6a64]">
+                首屏大标题（写价值不写产品名，留空用：{productName || "产品名"}）
+              </label>
+              <CharHint value={siteConfig.hero_title} max={14} />
+            </div>
             <input
               value={siteConfig.hero_title}
               onChange={(e) => patch({ hero_title: e.target.value })}
-              placeholder="一句话定义产品价值"
+              placeholder="例如：C 盘红了，先看清是谁占的"
               className="w-full h-9 px-3 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-sm text-[#141413]"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs text-[#6c6a64]">
-            首屏副标题（留空默认复用产品一句话简介）
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs text-[#6c6a64]">
+              首屏副标题（留空默认复用产品一句话简介）
+            </label>
+            <CharHint value={siteConfig.hero_subtitle} max={50} />
+          </div>
           <textarea
             rows={2}
             value={siteConfig.hero_subtitle}
             onChange={(e) => patch({ hero_subtitle: e.target.value })}
-            placeholder="简明介绍这款软件为谁解决什么问题..."
+            placeholder="一句话说清为谁解决什么问题..."
             className="w-full rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] p-3 text-sm text-[#141413]"
           />
         </div>
 
         <div className="space-y-1.5">
           <label className="block text-xs text-[#6c6a64]">
-            首屏主视觉截图 URL（留空自动回退产品封面图）
+            首屏主视觉截图 URL（建议 16:10 真实界面截图，留空自动回退封面图）
           </label>
           <div className="flex gap-2">
             <input
@@ -315,7 +547,60 @@ export function ProductSiteEditor({
         </div>
       </div>
 
-      {/* 核心特性卡片 */}
+      {/* 亮点数字（最多 3 组） */}
+      <div className="rounded-[12px] border border-[#e6dfd8] bg-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-medium text-[#141413]">
+              亮点数字（{siteConfig.stats.length}/3）
+            </div>
+            <p className="text-xs text-[#6c6a64]">
+              最多 3 组「关键数字 + 一句事实」，如「7 天 / 删错的聊天文件能找回」；留空整块不显示。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={siteConfig.stats.length >= 3}
+            onClick={addStat}
+            className="press-btn px-3 py-1.5 rounded-[8px] border border-[#e6dfd8] bg-[#f5f0e8] hover:bg-[#efe9de] text-xs font-medium text-[#141413] disabled:opacity-40"
+          >
+            + 添加数字
+          </button>
+        </div>
+
+        {siteConfig.stats.length > 0 && (
+          <div className="space-y-2.5">
+            {siteConfig.stats.map((st, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-[10px] border border-[#e6dfd8] bg-[#faf9f5] p-3"
+              >
+                <input
+                  value={st.value}
+                  onChange={(e) => updateStat(idx, "value", e.target.value)}
+                  placeholder="数字（≤6 字，如 7 天）"
+                  className="sm:col-span-4 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white tabular-mono text-xs font-medium text-[#141413]"
+                />
+                <input
+                  value={st.label}
+                  onChange={(e) => updateStat(idx, "label", e.target.value)}
+                  placeholder="说明（≤16 字，如 删错的聊天文件能找回）"
+                  className="sm:col-span-7 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white text-xs text-[#141413]"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeStat(idx)}
+                  className="sm:col-span-1 text-xs text-[#a9583e] hover:underline text-right"
+                >
+                  删除
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 核心特性卡片（含可选局部配图） */}
       <div className="rounded-[12px] border border-[#e6dfd8] bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -323,7 +608,7 @@ export function ProductSiteEditor({
               核心特性卡片（{siteConfig.features.length}）
             </div>
             <p className="text-xs text-[#6c6a64]">
-              建议配置 3 或 6 条最能打动用户的核心能力，留空时不显示该区块。
+              建议填 3–4 条；未上传配图时自动用角标或标题首字展示大字。
             </p>
           </div>
           <button
@@ -346,15 +631,20 @@ export function ProductSiteEditor({
                   <input
                     value={feat.badge}
                     onChange={(e) => updateFeature(idx, "badge", e.target.value)}
-                    placeholder="角标（如：01 / 极速）"
+                    placeholder="短标签（如：空间 / 隔离区）"
                     className="sm:col-span-3 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white tabular-mono text-xs text-[#141413]"
                   />
-                  <input
-                    value={feat.title}
-                    onChange={(e) => updateFeature(idx, "title", e.target.value)}
-                    placeholder="特性标题"
-                    className="sm:col-span-8 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white text-xs font-medium text-[#141413]"
-                  />
+                  <div className="sm:col-span-8 flex items-center gap-2">
+                    <input
+                      value={feat.title}
+                      onChange={(e) =>
+                        updateFeature(idx, "title", e.target.value)
+                      }
+                      placeholder="特性标题（建议 ≤20 字）"
+                      className="flex-1 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white text-xs font-medium text-[#141413]"
+                    />
+                    <CharHint value={feat.title} max={20} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => removeFeature(idx)}
@@ -372,6 +662,29 @@ export function ProductSiteEditor({
                   placeholder="一两句话说明这个特性带来的实际收益..."
                   className="w-full rounded-[7px] border border-[#e6dfd8] bg-white p-2.5 text-xs text-[#3d3d3a]"
                 />
+                <div className="flex items-center gap-2">
+                  <input
+                    value={feat.image_url}
+                    onChange={(e) =>
+                      updateFeature(idx, "image_url", e.target.value)
+                    }
+                    placeholder="特性局部配图 URL（可选，建议 4:3，留空自动展示大字）"
+                    className="flex-1 h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-white text-xs text-[#141413]"
+                  />
+                  <label className="press-btn h-8 px-2.5 rounded-[7px] border border-[#e6dfd8] bg-[#f5f0e8] hover:bg-[#efe9de] text-[11.5px] text-[#141413] inline-flex items-center cursor-pointer shrink-0">
+                    上传配图
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/avif"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) onUploadImage(f, `features.${idx}.image_url`)
+                        e.target.value = ""
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             ))}
           </div>
@@ -386,7 +699,7 @@ export function ProductSiteEditor({
               常见问题 FAQ（{siteConfig.faqs.length}）
             </div>
             <p className="text-xs text-[#6c6a64]">
-              提前解答授权、系统兼容、离线可用性等高频疑问。
+              提前解答授权、系统兼容、离线可用性等高频疑问（首页最多展示前 6 条）。
             </p>
           </div>
           <button
@@ -433,8 +746,23 @@ export function ProductSiteEditor({
         )}
       </div>
 
-      {/* 反馈与联系 + 服务条款 */}
+      {/* 结尾标语、反馈与联系 + 服务条款 */}
       <div className="rounded-[12px] border border-[#e6dfd8] bg-white p-5 space-y-5">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs text-[#6c6a64]">
+              结尾行动标语（留空默认「开始使用 {shortName}」）
+            </label>
+            <CharHint value={siteConfig.cta_title} max={20} />
+          </div>
+          <input
+            value={siteConfig.cta_title}
+            onChange={(e) => patch({ cta_title: e.target.value })}
+            placeholder={`例如：把空间安全地要回来`}
+            className="w-full h-9 px-3 rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-sm text-[#141413]"
+          />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="block text-xs text-[#6c6a64]">

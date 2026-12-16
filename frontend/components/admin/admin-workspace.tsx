@@ -23,7 +23,10 @@ import {
   type PricingPlanDraft,
 } from "@/components/admin/product-pricing-editor"
 import { HomeDisplayEditor } from "@/components/admin/home-display-editor"
-import { ProductSiteEditor } from "@/components/admin/product-site-editor"
+import {
+  ProductSiteEditor,
+  type SiteImageUploadField,
+} from "@/components/admin/product-site-editor"
 import { ProductDocsEditor } from "@/components/admin/product-docs-editor"
 import {
   ApiError,
@@ -352,18 +355,33 @@ export function AdminWorkspace() {
 
   async function handleUploadSiteImage(
     file: File,
-    field: "logo_url" | "hero_image_url"
+    field: SiteImageUploadField
   ) {
     setBusy(true)
     try {
       const res = await uploadAdminAsset(file, "sites")
-      setProductForm((prev) => ({
-        ...prev,
-        site_config: {
-          ...prev.site_config,
-          [field]: res.url,
-        },
-      }))
+      setProductForm((prev) => {
+        if (field.startsWith("features.")) {
+          const idx = Number(field.split(".")[1])
+          const nextFeatures = prev.site_config.features.map((feat, i) =>
+            i === idx ? { ...feat, image_url: res.url } : feat
+          )
+          return {
+            ...prev,
+            site_config: {
+              ...prev.site_config,
+              features: nextFeatures,
+            },
+          }
+        }
+        return {
+          ...prev,
+          site_config: {
+            ...prev.site_config,
+            [field]: res.url,
+          },
+        }
+      })
       notify("图片上传成功，记得点击保存独立官网配置")
     } catch (err) {
       notify(err instanceof Error ? err.message : "上传图片失败")
@@ -1122,6 +1140,8 @@ export function AdminWorkspace() {
               <ProductSiteEditor
                 productSlug={productForm.slug}
                 productName={productForm.name}
+                productCoverUrl={productForm.cover_url}
+                pricingEnabled={productForm.pricing_enabled}
                 siteEnabled={productForm.site_enabled}
                 siteConfig={productForm.site_config}
                 busy={busy}

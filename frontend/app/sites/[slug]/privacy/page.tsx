@@ -52,37 +52,37 @@ export default async function ProductSitePrivacyPage({
   const updatedDate = product.privacy_policy_updated_at
     ? product.privacy_policy_updated_at.slice(0, 10)
     : ""
+  const previewQuery =
+    !ctx.isSubdomain && ctx.previewTheme
+      ? `?preview_theme=${ctx.previewTheme}`
+      : ""
 
   return (
     <main className="py-12 sm:py-16">
-      <div className="wrap max-w-4xl space-y-10">
-        <header className="space-y-4 pb-8 border-b border-[#e6dfd8]">
+      <div className="site-wrap max-w-4xl space-y-10">
+        <header className="space-y-4 pb-8 border-b border-site-line">
           <Link
-            href={getSiteLink(ctx.basePath, "/")}
-            className="editorial-link tabular-mono text-xs"
+            href={`${getSiteLink(ctx.basePath, "/")}${previewQuery}`}
+            className="text-site-muted hover:text-site-ink tabular-mono text-xs inline-block"
           >
             ← 返回 {shortName} 首页
           </Link>
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5 tabular-mono text-xs text-[#6c6a64]">
-              <span>PRIVACY POLICY</span>
-              {updatedDate && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>最后更新：{updatedDate}</span>
-                </>
-              )}
-            </div>
-            <h1 className="display-xl text-[#141413]">{shortName} 隐私策略</h1>
+            {updatedDate && (
+              <div className="tabular-mono text-xs text-site-muted">
+                最后更新：{updatedDate}
+              </div>
+            )}
+            <h1 className="site-h1 text-site-ink">{shortName} 隐私策略</h1>
           </div>
         </header>
 
         {policyMd ? (
-          <article className="rounded-[16px] border border-[#e6dfd8] bg-white p-7 sm:p-10">
+          <article className="rounded-site-card border border-site-line bg-site-surface/50 p-7 sm:p-10">
             <MarkdownView content={policyMd} />
           </article>
         ) : (
-          <div className="rounded-[16px] border border-[#e6dfd8] bg-white p-8 text-sm text-[#6c6a64]">
+          <div className="rounded-site-card border border-site-line bg-site-surface p-8 text-sm text-site-muted">
             该产品尚未配置独立的隐私策略正文。
           </div>
         )}

@@ -115,6 +115,15 @@ pub struct UpdateProfileRequest {
     pub home_config: Option<HomeDisplayConfig>,
 }
 
+/// 独立产品官网亮点数字项（如 `{ value: "7 天", label: "删错的聊天文件能找回" }`）
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteStat {
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub label: String,
+}
+
 /// 独立产品官网核心特性项
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ProductSiteFeature {
@@ -124,6 +133,8 @@ pub struct ProductSiteFeature {
     pub title: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default)]
+    pub image_url: String,
 }
 
 /// 独立产品官网常见问题项
@@ -135,9 +146,16 @@ pub struct ProductSiteFaq {
     pub answer: String,
 }
 
+/// 允许的 10 套独立官网风格白名单（留空字符串代表回退 classic 现有样式）
+pub const SITE_THEME_IDS: [&str; 10] = [
+    "stage", "slant", "notes", "round", "full", "slate", "cmd", "vinyl", "ink", "mesh",
+];
+
 /// 独立产品官网配置（存放在 `products.site_config` JSONB 中）
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ProductSiteConfig {
+    #[serde(default)]
+    pub theme: String,
     #[serde(default)]
     pub accent_color: String,
     #[serde(default)]
@@ -150,6 +168,14 @@ pub struct ProductSiteConfig {
     pub hero_subtitle: String,
     #[serde(default)]
     pub hero_image_url: String,
+    #[serde(default)]
+    pub stats: Vec<ProductSiteStat>,
+    #[serde(default)]
+    pub primary_cta_label: String,
+    #[serde(default)]
+    pub primary_cta_url: String,
+    #[serde(default)]
+    pub cta_title: String,
     #[serde(default)]
     pub features: Vec<ProductSiteFeature>,
     #[serde(default)]
@@ -590,9 +616,27 @@ pub fn validate_home_config(cfg: &HomeDisplayConfig) -> AppResult<()> {
     Ok(())
 }
 
-/// 校验独立产品官网配置（主题强调色合法性与特性/FAQ 条数上限）
+/// 校验独立产品官网配置（风格白名单、强调色、主按钮、亮点数字与特性/FAQ 条数上限）
 pub fn validate_site_config(cfg: &ProductSiteConfig) -> AppResult<()> {
+    let theme = cfg.theme.trim();
+    if !theme.is_empty() && !SITE_THEME_IDS.contains(&theme) {
+        return Err(AppError::BadRequest("未知的官网风格".to_string()));
+    }
     crate::validation::validate_hex_color(&cfg.accent_color)?;
+    if cfg.stats.len() > 3 {
+        return Err(AppError::BadRequest("亮点数字最多 3 组".to_string()));
+    }
+    if cfg.primary_cta_label.trim().chars().count() > 16 {
+        return Err(AppError::BadRequest("主按钮文字最多 16 个字".to_string()));
+    }
+    let cta_url = cfg.primary_cta_url.trim();
+    if !cta_url.is_empty()
+        && !(cta_url.starts_with("https://") || cta_url.starts_with("ms-windows-store://"))
+    {
+        return Err(AppError::BadRequest(
+            "主按钮链接需以 https:// 或 ms-windows-store:// 开头".to_string(),
+        ));
+    }
     if cfg.features.len() > 24 {
         return Err(AppError::BadRequest(
             "独立官网核心特性最多配置 24 条".to_string(),
@@ -743,7 +787,12 @@ mod tests {
     #[test]
     fn product_site_config_defaults_and_validation_work() {
         let parsed: ProductSiteConfig = serde_json::from_str("{}").expect("空 JSON 应反序列化成功");
+        assert!(parsed.theme.is_empty());
         assert!(parsed.accent_color.is_empty());
+        assert!(parsed.stats.is_empty());
+        assert!(parsed.primary_cta_label.is_empty());
+        assert!(parsed.primary_cta_url.is_empty());
+        assert!(parsed.cta_title.is_empty());
         assert!(parsed.features.is_empty());
         assert!(validate_site_config(&parsed).is_ok());
 
@@ -751,8 +800,50 @@ mod tests {
         bad_color.accent_color = "javascript:alert(1)".to_string();
         assert!(validate_site_config(&bad_color).is_err());
 
-        let mut valid_color = parsed;
-        valid_color.accent_color = "#2563eb".to_string();
-        assert!(validate_site_config(&valid_color).is_ok());
+        let mut bad_theme = parsed.clone();
+        bad_theme.theme = "paper".to_string();
+        assert!(validate_site_config(&bad_theme).is_err());
+
+        let mut too_many_stats = parsed.clone();
+        too_many_stats.stats = vec![
+            ProductSiteStat::default(),
+            ProductSiteStat::default(),
+            ProductSiteStat::default(),
+            ProductSiteStat::default(),
+        ];
+        assert!(validate_site_config(&too_many_stats).is_err());
+
+        let mut bad_cta_url = parsed.clone();
+        bad_cta_url.primary_cta_url = "javascript:alert(1)".to_string();
+        assert!(validate_site_config(&bad_cta_url).is_err());
+
+        let mut long_cta_label = parsed.clone();
+        long_cta_label.primary_cta_label = "一二三四五六七八九十一二三四五六七".to_string();
+        assert!(validate_site_config(&long_cta_label).is_err());
+
+        let valid_full = ProductSiteConfig {
+            theme: "mesh".to_string(),
+            accent_color: "#2563eb".to_string(),
+            stats: vec![ProductSiteStat {
+                value: "7 天".to_string(),
+                label: "删错文件可找回".to_string(),
+            }],
+            primary_cta_label: "立即获取".to_string(),
+            primary_cta_url: "ms-windows-store://pdp/?productid=12345".to_string(),
+            cta_title: "把 C 盘空间安全地要回来".to_string(),
+            features: vec![ProductSiteFeature {
+                badge: "空间".to_string(),
+                title: "全盘扫描".to_string(),
+                description: "按目录逐层定位大文件".to_string(),
+                image_url: "https://example.com/feat.png".to_string(),
+            }],
+            ..parsed
+        };
+        assert!(validate_site_config(&valid_full).is_ok());
+
+        // 序列化后再反序列化应完整保留新字段
+        let roundtrip: ProductSiteConfig =
+            serde_json::from_str(&serde_json::to_string(&valid_full).unwrap()).unwrap();
+        assert_eq!(roundtrip, valid_full);
     }
 }

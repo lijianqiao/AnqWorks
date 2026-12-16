@@ -164,6 +164,19 @@ export function proxy(request: NextRequest) {
     )
   }
 
+  // 仅在主域 /sites/<slug> 预览模式下透传 ?preview_theme=<id>，正式子域名完全忽略
+  const { pathname, searchParams } = request.nextUrl
+  if (pathname.startsWith("/sites/")) {
+    const previewTheme = searchParams.get("preview_theme")?.trim() ?? ""
+    if (previewTheme) {
+      const requestHeaders = new Headers(request.headers)
+      requestHeaders.set("x-anq-preview-theme", previewTheme)
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers: requestHeaders } })
+      )
+    }
+  }
+
   return applySecurityHeaders(NextResponse.next())
 }
 

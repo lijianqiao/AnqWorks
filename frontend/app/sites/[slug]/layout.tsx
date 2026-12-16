@@ -2,12 +2,13 @@
  * 独立产品官网根布局（/sites/[slug]，子域名请求由 proxy.ts 透明重写至此）
  *
  * 职责说明：
- * 1. 仅放行已公开且 `site_enabled === true` 的产品，否则返回 404；
- * 2. 覆盖主站 `<title>` 模板，让独立官网拥有自己的浏览器标签页标题与 canonical SEO；
- * 3. 站内 `/sites/<slug>` 预览访问默认 `noindex`，避免与正式子域名产生重复收录。
+ * 1. 引入独立作用域的 `../site-themes.css`，只在 `[data-site-theme]` 内生效，不影响主站；
+ * 2. 仅放行已公开且 `site_enabled === true` 的产品，否则返回 404；
+ * 3. 解析生效风格（支持预览模式 `?preview_theme=<id>`），输出独立 `<title>`、canonical 与 `themeColor`。
  */
 
-import type { Metadata } from "next"
+import "../site-themes.css"
+import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
 import {
@@ -18,7 +19,9 @@ import {
   getSiteRequestContext,
   loadEnabledSiteProduct,
   loadSiteDocs,
+  resolveActiveSiteTheme,
 } from "@/lib/product-site-server"
+import { getSiteThemeColor } from "@/lib/site-themes"
 import { ProductSiteShell } from "@/components/product-site/product-site-shell"
 
 export const dynamic = "force-dynamic"
@@ -26,6 +29,24 @@ export const dynamic = "force-dynamic"
 interface ProductSiteLayoutProps {
   params: Promise<{ slug: string }>
   children: ReactNode
+}
+
+export async function generateViewport({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Viewport> {
+  const { slug } = await params
+  const [product, ctx] = await Promise.all([
+    loadEnabledSiteProduct(slug),
+    getSiteRequestContext(slug),
+  ])
+  if (!product) return {}
+  const siteCfg = normalizeProductSiteConfig(product.site_config)
+  const theme = resolveActiveSiteTheme(siteCfg, ctx)
+  return {
+    themeColor: getSiteThemeColor(theme),
+  }
 }
 
 export async function generateMetadata({
@@ -89,14 +110,17 @@ export default async function ProductSiteLayout({
   }
 
   const siteConfig = normalizeProductSiteConfig(product.site_config)
+  const activeTheme = resolveActiveSiteTheme(siteConfig, ctx)
 
   return (
     <ProductSiteShell
       product={product}
       siteConfig={siteConfig}
+      theme={activeTheme}
       docCount={docs.length}
       basePath={ctx.basePath}
       isSubdomain={ctx.isSubdomain}
+      previewTheme={ctx.previewTheme}
     >
       {children}
     </ProductSiteShell>

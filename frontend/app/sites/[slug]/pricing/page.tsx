@@ -48,6 +48,11 @@ export default async function ProductSitePricingPage({
     notFound()
   }
 
+  const previewQuery =
+    !ctx.isSubdomain && ctx.previewTheme
+      ? `?preview_theme=${ctx.previewTheme}`
+      : ""
+
   return (
     <main className="py-12 sm:py-16">
       <ProductPricingView
@@ -55,6 +60,7 @@ export default async function ProductSitePricingPage({
         paymentMethods={profile.payment_methods}
         mode="site"
         basePath={ctx.basePath}
+        previewQuery={previewQuery}
       />
     </main>
   )

@@ -58,24 +58,27 @@ export default async function ProductSiteTermsPage({
   }
 
   const shortName = getProductShortName(product.name)
+  const previewQuery =
+    !ctx.isSubdomain && ctx.previewTheme
+      ? `?preview_theme=${ctx.previewTheme}`
+      : ""
 
   return (
     <main className="py-12 sm:py-16">
-      <div className="wrap max-w-4xl space-y-10">
-        <header className="space-y-4 pb-8 border-b border-[#e6dfd8]">
+      <div className="site-wrap max-w-4xl space-y-10">
+        <header className="space-y-4 pb-8 border-b border-site-line">
           <Link
-            href={getSiteLink(ctx.basePath, "/")}
-            className="editorial-link tabular-mono text-xs"
+            href={`${getSiteLink(ctx.basePath, "/")}${previewQuery}`}
+            className="text-site-muted hover:text-site-ink tabular-mono text-xs inline-block"
           >
             ← 返回 {shortName} 首页
           </Link>
           <div className="space-y-2">
-            <div className="caption-upper text-[#6c6a64]">TERMS OF SERVICE</div>
-            <h1 className="display-xl text-[#141413]">{shortName} 服务条款</h1>
+            <h1 className="site-h1 text-site-ink">{shortName} 服务条款</h1>
           </div>
         </header>
 
-        <article className="rounded-[16px] border border-[#e6dfd8] bg-white p-7 sm:p-10">
+        <article className="rounded-site-card border border-site-line bg-site-surface/50 p-7 sm:p-10">
           <MarkdownView content={termsMd} />
         </article>
       </div>

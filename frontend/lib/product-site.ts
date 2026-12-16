@@ -2,13 +2,19 @@
  * 独立产品官网与文档中心共享工具函数
  *
  * 职责说明：
- * 1. 标准化 `ProductSiteConfig`（兜底默认强调色与空数组），确保前后台读写结构一致；
- * 2. 统一拼装独立官网地址（`https://<slug>.anqworks.cc`）与路由前缀；
+ * 1. 标准化 `ProductSiteConfig`（兜底默认值与合法色值），确保前后台读写结构一致；
+ * 2. 统一推导主按钮 `resolvePrimaryCta`、平台文案、特性大字与定价摘要档位；
  * 3. 提供中英文兼容的 Markdown 标题锚点生成（`slugifyHeading`）与页内 TOC 提取（`extractMarkdownToc`）；
  * 4. 将文档列表按分类分组并计算上一篇 / 下一篇导航。
  */
 
-import type { ProductDocSummary, ProductSiteConfig } from "./types"
+import type {
+  PricingPlan,
+  ProductDetail,
+  ProductDocSummary,
+  ProductSiteConfig,
+  ProductSiteFeature,
+} from "./types"
 
 export const DEFAULT_PRODUCT_ACCENT = "#cc785c"
 export const MAIN_SITE_DOMAIN = "anqworks.cc"
@@ -17,12 +23,17 @@ export const MAIN_SITE_ORIGIN = `https://${MAIN_SITE_DOMAIN}`
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 
 export const DEFAULT_PRODUCT_SITE_CONFIG: ProductSiteConfig = {
+  theme: "",
   accent_color: "",
   logo_url: "",
   hero_badge: "",
   hero_title: "",
   hero_subtitle: "",
   hero_image_url: "",
+  stats: [],
+  primary_cta_label: "",
+  primary_cta_url: "",
+  cta_title: "",
   features: [],
   faqs: [],
   feedback_url: "",
@@ -43,17 +54,28 @@ export function normalizeProductSiteConfig(
 ): ProductSiteConfig {
   const accentRaw = raw?.accent_color?.trim() ?? ""
   return {
+    theme: raw?.theme?.trim() ?? "",
     accent_color: HEX_COLOR_RE.test(accentRaw) ? accentRaw : "",
     logo_url: raw?.logo_url?.trim() ?? "",
     hero_badge: raw?.hero_badge?.trim() ?? "",
     hero_title: raw?.hero_title?.trim() ?? "",
     hero_subtitle: raw?.hero_subtitle?.trim() ?? "",
     hero_image_url: raw?.hero_image_url?.trim() ?? "",
+    stats: Array.isArray(raw?.stats)
+      ? raw.stats.slice(0, 3).map((s) => ({
+          value: s?.value ?? "",
+          label: s?.label ?? "",
+        }))
+      : [],
+    primary_cta_label: raw?.primary_cta_label?.trim() ?? "",
+    primary_cta_url: raw?.primary_cta_url?.trim() ?? "",
+    cta_title: raw?.cta_title?.trim() ?? "",
     features: Array.isArray(raw?.features)
       ? raw.features.map((f) => ({
           badge: f?.badge ?? "",
           title: f?.title ?? "",
           description: f?.description ?? "",
+          image_url: f?.image_url ?? "",
         }))
       : [],
     faqs: Array.isArray(raw?.faqs)
@@ -68,10 +90,135 @@ export function normalizeProductSiteConfig(
   }
 }
 
-/** 返回产品生效的主题强调色（未配置或非法时回退默认陶土珊瑚红） */
-export function resolveProductAccent(cfg?: Partial<ProductSiteConfig> | null): string {
+/** 返回产品显式覆盖的主题强调色；留空返回 null，由所选风格的 `--site-accent` 决定 */
+export function resolveProductAccent(
+  cfg?: Partial<ProductSiteConfig> | null
+): string | null {
   const normalized = cfg?.accent_color?.trim() ?? ""
-  return HEX_COLOR_RE.test(normalized) ? normalized : DEFAULT_PRODUCT_ACCENT
+  return HEX_COLOR_RE.test(normalized) ? normalized : null
+}
+
+export interface PrimaryCta {
+  href: string
+  label: string
+  isStore: boolean
+}
+
+/**
+ * 统一推导独立官网主按钮（导航栏、首屏、结尾行动区共用）：
+ * 优先级：后台自定义 primary_cta_url → 微软商店 ms_store_url → 下载直链 download_url → GitHub 仓库 → 无按钮
+ */
+export function resolvePrimaryCta(
+  product: Pick<
+    ProductDetail,
+    "ms_store_url" | "download_url" | "github_repo"
+  >,
+  cfg: Pick<ProductSiteConfig, "primary_cta_label" | "primary_cta_url">,
+  shortName: string
+): PrimaryCta | null {
+  if (cfg.primary_cta_url) {
+    return {
+      href: cfg.primary_cta_url,
+      label: cfg.primary_cta_label || `获取 ${shortName}`,
+      isStore:
+        cfg.primary_cta_url === product.ms_store_url ||
+        cfg.primary_cta_url.startsWith("ms-windows-store://"),
+    }
+  }
+  if (product.ms_store_url) {
+    return {
+      href: product.ms_store_url,
+      label: cfg.primary_cta_label || "在 Microsoft Store 获取",
+      isStore: true,
+    }
+  }
+  if (product.download_url) {
+    return {
+      href: product.download_url,
+      label: cfg.primary_cta_label || `下载 ${shortName}`,
+      isStore: false,
+    }
+  }
+  if (product.github_repo) {
+    return {
+      href: `https://github.com/${product.github_repo}`,
+      label: cfg.primary_cta_label || "在 GitHub 查看",
+      isStore: false,
+    }
+  }
+  return null
+}
+
+/** 格式化平台列表：最多显示 3 个，超出自动追加「等」 */
+export function formatPlatformsLine(platforms: string[]): string {
+  const clean = platforms.map((p) => p.trim()).filter(Boolean)
+  if (clean.length === 0) return ""
+  if (clean.length <= 3) return clean.join(" · ")
+  return `${clean.slice(0, 3).join(" · ")} 等`
+}
+
+/** 特性未配图时展示的大字：优先 badge，空时取标题首字 */
+export function getFeatureGlyph(feat: ProductSiteFeature): string {
+  const b = feat.badge.trim()
+  if (b) return b
+  const t = feat.title.trim()
+  return t ? Array.from(t)[0] ?? "·" : "·"
+}
+
+/** 提取更新日志第一行纯文本（剥离 Markdown 标记符号） */
+export function stripMarkdownFirstLine(md: string): string {
+  const lines = md
+    .split(/\r?\n/)
+    .map((l) =>
+      l
+        .replace(/^#{1,6}\s+/, "")
+        .replace(/^[-*+]\s+/, "")
+        .replace(/^\d+\.\s+/, "")
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/[*_`>~]/g, "")
+        .trim()
+    )
+    .filter(Boolean)
+  return lines[0] ?? "常规稳定性优化与细节改进。"
+}
+
+/** 清洗定价特性行首误填的列表符号（如 "- " / "• " / "* "），并切分 **加粗** 片段供安全渲染 */
+export function parseFeatureSegments(
+  raw: string
+): Array<{ text: string; bold: boolean }> {
+  const cleaned = raw.trim().replace(/^[-*•·]\s+/, "")
+  if (!cleaned) return []
+  const parts = cleaned.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)
+  return parts.map((seg) =>
+    seg.startsWith("**") && seg.endsWith("**") && seg.length > 4
+      ? { text: seg.slice(2, -2), bold: true }
+      : { text: seg, bold: false }
+  )
+}
+
+/** 仅返回去除列表符号与加粗标记后的纯文本（用于对比表去重键） */
+export function cleanFeaturePlainText(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^[-*•·]\s+/, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .trim()
+}
+
+/** 从启用的定价档位中挑选首页展示的最多 2 档（优先保留推荐档 + 另一档） */
+export function pickPreviewPlans(product: ProductDetail): PricingPlan[] {
+  if (!product.pricing_enabled) return []
+  const enabled = (product.pricing_plans ?? []).filter((p) => p.is_enabled)
+  if (enabled.length <= 2) return enabled
+  const recommended = enabled.find((p) => p.is_recommended)
+  if (!recommended) return enabled.slice(0, 2)
+  const other = enabled.find((p) => p.id !== recommended.id)
+  if (!other) return [recommended]
+  // 保持较低价格在左、推荐高阶档在右
+  return other.price_cents <= recommended.price_cents
+    ? [other, recommended]
+    : [recommended, other]
 }
 
 /** 生成产品独立官网的完整线上地址 */

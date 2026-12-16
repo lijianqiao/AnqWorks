@@ -112,6 +112,16 @@ export function formatPriceYuan(cents: number): string {
   return fixed.endsWith("0") ? fixed.slice(0, -1) : fixed
 }
 
+/** 按币种输出带货币符号的展示价格（如 "¥9" / "$5"） */
+export function formatPlanDisplayPrice(
+  cents: number,
+  currency = "CNY"
+): string {
+  const code = currency.trim().toUpperCase()
+  const symbol = code === "USD" ? "$" : code === "EUR" ? "€" : "¥"
+  return `${symbol}${formatPriceYuan(cents)}`
+}
+
 /** 将「分」转为输入框默认文本 */
 export function centsToYuanInput(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return ""

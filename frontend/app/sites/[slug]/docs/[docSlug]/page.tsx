@@ -1,10 +1,7 @@
 /**
  * 独立产品文档阅读页（/docs/[docSlug]）
  *
- * 布局结构：
- * - 左侧（3 列）：按单层分组分类组织的文档目录（移动端可折叠）；
- * - 中间（6 或 9 列）：分类面包屑、标题、摘要、Markdown 正文、底部上一篇/下一篇切换；
- * - 右侧（3 列，仅存在 H2/H3 标题时展示）：粘性页内大纲（TOC）锚点跳转。
+ * 全量使用 `--site-*` 变量，深色/浅色 10 套风格下目录、正文、TOC、翻页卡均保持清晰对比度。
  */
 
 import type { Metadata } from "next"
@@ -81,29 +78,34 @@ export default async function ProductSiteDocDetailPage({
   const { prev, next } = getPrevNextDocs(docs, doc.slug)
   const toc = extractMarkdownToc(doc.content_md)
   const updatedDate = doc.updated_at ? doc.updated_at.slice(0, 10) : ""
+  const previewQuery =
+    !ctx.isSubdomain && ctx.previewTheme
+      ? `?preview_theme=${ctx.previewTheme}`
+      : ""
 
   return (
     <main className="py-10 sm:py-14">
-      <div className="wrap">
+      <div className="site-wrap">
         <div className="lg:grid lg:grid-cols-12 lg:gap-10">
           {/* 左侧分类导航 */}
           <DocsSidebar
             groups={groups}
             currentDocSlug={doc.slug}
             basePath={ctx.basePath}
+            previewQuery={previewQuery}
           />
 
           {/* 中间正文阅读区 */}
           <article
             className={
-              toc.length > 0 ? "lg:col-span-6 space-y-8" : "lg:col-span-9 space-y-8"
+              toc.length > 0
+                ? "lg:col-span-6 space-y-8"
+                : "lg:col-span-9 space-y-8"
             }
           >
-            <header className="space-y-3 pb-6 border-b border-[#e6dfd8]">
-              <div className="flex flex-wrap items-center gap-2 tabular-mono text-xs text-[#6c6a64]">
-                <span style={{ color: "var(--product-accent)" }}>
-                  {doc.category}
-                </span>
+            <header className="space-y-3 pb-6 border-b border-site-line">
+              <div className="flex flex-wrap items-center gap-2 tabular-mono text-xs text-site-muted">
+                <span className="text-site-ink font-medium">{doc.category}</span>
                 {updatedDate && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -111,11 +113,9 @@ export default async function ProductSiteDocDetailPage({
                   </>
                 )}
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-[-0.5px] text-[#141413]">
-                {doc.title}
-              </h1>
+              <h1 className="site-h2 text-site-ink">{doc.title}</h1>
               {doc.summary && (
-                <p className="text-[15.5px] leading-[1.7] text-[#6c6a64]">
+                <p className="text-[15.5px] leading-[1.7] text-site-muted">
                   {doc.summary}
                 </p>
               )}
@@ -129,18 +129,18 @@ export default async function ProductSiteDocDetailPage({
             {(prev || next) && (
               <nav
                 aria-label="文档翻页"
-                className="pt-8 border-t border-[#e6dfd8] grid grid-cols-1 sm:grid-cols-2 gap-4"
+                className="pt-8 border-t border-site-line grid grid-cols-1 sm:grid-cols-2 gap-4"
               >
                 <div>
                   {prev && (
                     <Link
-                      href={getSiteLink(ctx.basePath, `/docs/${prev.slug}`)}
-                      className="block rounded-[12px] border border-[#e6dfd8] bg-white hover:bg-[#f5f0e8] p-4 transition-colors"
+                      href={`${getSiteLink(ctx.basePath, `/docs/${prev.slug}`)}${previewQuery}`}
+                      className="block rounded-site-card border border-site-line bg-site-surface/60 hover:bg-site-surface p-4 transition-colors"
                     >
-                      <div className="tabular-mono text-[11px] text-[#8e8b82]">
+                      <div className="tabular-mono text-[11px] text-site-muted">
                         ← 上一篇
                       </div>
-                      <div className="mt-1 text-[14px] font-medium text-[#141413]">
+                      <div className="mt-1 text-[14px] font-medium text-site-ink">
                         {prev.title}
                       </div>
                     </Link>
@@ -149,13 +149,13 @@ export default async function ProductSiteDocDetailPage({
                 <div className="sm:text-right">
                   {next && (
                     <Link
-                      href={getSiteLink(ctx.basePath, `/docs/${next.slug}`)}
-                      className="block rounded-[12px] border border-[#e6dfd8] bg-white hover:bg-[#f5f0e8] p-4 transition-colors"
+                      href={`${getSiteLink(ctx.basePath, `/docs/${next.slug}`)}${previewQuery}`}
+                      className="block rounded-site-card border border-site-line bg-site-surface/60 hover:bg-site-surface p-4 transition-colors"
                     >
-                      <div className="tabular-mono text-[11px] text-[#8e8b82]">
+                      <div className="tabular-mono text-[11px] text-site-muted">
                         下一篇 →
                       </div>
-                      <div className="mt-1 text-[14px] font-medium text-[#141413]">
+                      <div className="mt-1 text-[14px] font-medium text-site-ink">
                         {next.title}
                       </div>
                     </Link>
@@ -168,8 +168,8 @@ export default async function ProductSiteDocDetailPage({
           {/* 右侧页内大纲 TOC */}
           {toc.length > 0 && (
             <aside className="hidden lg:block lg:col-span-3">
-              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pl-4 border-l border-[#e6dfd8] space-y-3">
-                <div className="tabular-mono text-[11px] uppercase tracking-[0.08em] text-[#6c6a64]">
+              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pl-4 border-l border-site-line space-y-3">
+                <div className="tabular-mono text-[11px] uppercase tracking-[0.08em] text-site-muted">
                   本页目录
                 </div>
                 <ul className="space-y-2 text-[13px]">
@@ -180,7 +180,7 @@ export default async function ProductSiteDocDetailPage({
                     >
                       <a
                         href={`#${item.id}`}
-                        className="block leading-snug text-[#6c6a64] hover:text-[#141413] transition-colors"
+                        className="block leading-snug text-site-muted hover:text-site-ink transition-colors"
                       >
                         {item.text}
                       </a>

@@ -1,0 +1,336 @@
+/*
+ * 产品独立官网 · 10 套风格 Design Tokens 与专属样式（严格作用域在 [data-site-theme] 下，不影响主站）
+ * 放置位置：frontend/app/sites/site-themes.css，由 app/sites/[slug]/layout.tsx 引入。
+ * 用法：ProductSiteShell 最外层 <div data-site-theme="stage"> 切换风格；
+ *      后台填了 accent_color 时，在同一个 div 上用内联 style 覆盖 --site-accent 和 --site-on-accent。
+ * classic = 现有奶油底 + 陶土红样式，site_config.theme 为空时使用，保证上线后旧站点不变。
+ */
+[data-site-theme] {
+  --site-font-sans: var(--font-inter), "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --site-font-serif: var(--font-noto-serif-sc), "Songti SC", "SimSun", serif;
+  --site-font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --site-text-sm: 14px;
+  --site-text-base: 16px;
+  --site-text-lg: 18px;
+  --site-h2: clamp(26px, 3.4vw, 40px);
+  --site-h3: 20px;
+  --site-dur-fast: 150ms;
+  --site-dur-base: 240ms;
+  --site-dur-slow: 480ms;
+  --site-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --site-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+  --site-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --site-surface-2: var(--site-surface);
+  /* 兼容现有代码里的 var(--product-accent) */
+  --product-accent: var(--site-accent);
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-family: var(--site-font-sans);
+  overflow-x: clip;
+}
+
+[data-site-theme="classic"] { /* 现有样式（兼容默认） */
+  --site-bg: #faf9f5;
+  --site-ink: #141413;
+  --site-accent: #cc785c;
+  --site-on-accent: #ffffff;
+  --site-muted: #6c6a64;
+  --site-surface: #f5f0e8;
+  --site-surface-2: #efe9de;
+  --site-line: #e6dfd8;
+  --site-font-heading: var(--site-font-serif);
+  --site-heading-weight: 400;
+  --site-h1: clamp(2.75rem, 5.2vw, 4rem);
+  --site-radius-button: 9px;
+  --site-radius-card: 14px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="stage"] { /* 展台 */
+  --site-bg: #FFFFFF;
+  --site-ink: #1D1D1F;
+  --site-accent: #0066CC;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #6E6E73;
+  --site-surface: #F5F5F7;
+  --site-surface-2: #EBEBEF;
+  --site-line: #D2D2D7;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(36px, 5vw, 56px);
+  --site-radius-button: 980px;
+  --site-radius-card: 18px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="slant"] { /* 斜幅 */
+  --site-bg: #FFFFFF;
+  --site-ink: #0A2540;
+  --site-accent: #00B2D6;
+  --site-on-accent: #0A2540;
+  --site-muted: #425466;
+  --site-surface: #F6F9FC;
+  --site-surface-2: #EDF2F7;
+  --site-line: #E3E8EE;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 300;
+  --site-h1: clamp(38px, 5.4vw, 60px);
+  --site-radius-button: 999px;
+  --site-radius-card: 8px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="notes"] { /* 便签 */
+  --site-bg: #FFFFFF;
+  --site-ink: #191918;
+  --site-accent: #D9730D;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #615D59;
+  --site-surface: #F6F5F4;
+  --site-surface-2: #EFECE8;
+  --site-line: #E6E6E6;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(36px, 4.6vw, 54px);
+  --site-radius-button: 8px;
+  --site-radius-card: 12px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="round"] { /* 圆角 */
+  --site-bg: #FFFFFF;
+  --site-ink: #222222;
+  --site-accent: #FF385C;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #6A6A6A;
+  --site-surface: #F7F7F7;
+  --site-surface-2: #EFEFEF;
+  --site-line: #DDDDDD;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(28px, 3.4vw, 36px);
+  --site-radius-button: 8px;
+  --site-radius-card: 20px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="full"] { /* 整屏 */
+  --site-bg: #FFFFFF;
+  --site-ink: #171A20;
+  --site-accent: #2F6B52;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #5C5E62;
+  --site-surface: #F4F4F4;
+  --site-surface-2: #EAEAEA;
+  --site-line: #E2E2E2;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 500;
+  --site-h1: clamp(36px, 5vw, 56px);
+  --site-radius-button: 4px;
+  --site-radius-card: 4px;
+  --site-container: 1200px;
+  color-scheme: light;
+}
+
+[data-site-theme="slate"] { /* 暗格 */
+  --site-bg: #08090A;
+  --site-ink: #F7F8F8;
+  --site-accent: #5E6AD2;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #8A8F98;
+  --site-surface: #0F1011;
+  --site-surface-2: #16181A;
+  --site-line: #23252A;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(40px, 6vw, 68px);
+  --site-radius-button: 8px;
+  --site-radius-card: 12px;
+  --site-container: 1200px;
+  color-scheme: dark;
+}
+
+[data-site-theme="cmd"] { /* 指令 */
+  --site-bg: #0B0B0D;
+  --site-ink: #ECECEC;
+  --site-accent: #FF6363;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #9C9C9D;
+  --site-surface: #141416;
+  --site-surface-2: #1C1C1F;
+  --site-line: #26262A;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(38px, 5.4vw, 64px);
+  --site-radius-button: 999px;
+  --site-radius-card: 14px;
+  --site-container: 1200px;
+  color-scheme: dark;
+}
+
+[data-site-theme="vinyl"] { /* 唱片 */
+  --site-bg: #121212;
+  --site-ink: #FFFFFF;
+  --site-accent: #1ED760;
+  --site-on-accent: #000000;
+  --site-muted: #B3B3B3;
+  --site-surface: #181818;
+  --site-surface-2: #242424;
+  --site-line: #2A2A2A;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 700;
+  --site-h1: clamp(36px, 5vw, 64px);
+  --site-radius-button: 999px;
+  --site-radius-card: 8px;
+  --site-container: 1200px;
+  color-scheme: dark;
+}
+
+[data-site-theme="ink"] { /* 素墨 */
+  --site-bg: #000000;
+  --site-ink: #F0F0F0;
+  --site-accent: #F0F0F0;
+  --site-on-accent: #000000;
+  --site-muted: #8F8F8F;
+  --site-surface: #0A0A0A;
+  --site-surface-2: #141414;
+  --site-line: #1F1F1F;
+  --site-font-heading: var(--site-font-serif);
+  --site-heading-weight: 500;
+  --site-h1: clamp(36px, 5vw, 58px);
+  --site-radius-button: 999px;
+  --site-radius-card: 0px;
+  --site-container: 880px;
+  color-scheme: dark;
+}
+
+[data-site-theme="mesh"] { /* 网格 */
+  --site-bg: #0A0A0A;
+  --site-ink: #EDEDED;
+  --site-accent: #0A72EF;
+  --site-on-accent: #FFFFFF;
+  --site-muted: #A1A1A1;
+  --site-surface: #111111;
+  --site-surface-2: #191919;
+  --site-line: #262626;
+  --site-font-heading: var(--site-font-sans);
+  --site-heading-weight: 600;
+  --site-h1: clamp(38px, 5.6vw, 64px);
+  --site-radius-button: 6px;
+  --site-radius-card: 0px;
+  --site-container: 1120px;
+  color-scheme: dark;
+}
+
+/* 通用容器与排印辅助 */
+[data-site-theme] .site-wrap {
+  width: min(100% - 40px, var(--site-container, 1200px));
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  [data-site-theme] .site-wrap {
+    width: min(100% - 64px, var(--site-container, 1200px));
+  }
+}
+
+[data-site-theme] .site-h1 {
+  font-family: var(--site-font-heading);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--site-h1);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+[data-site-theme] [data-long-title="true"] .site-h1 {
+  font-size: clamp(28px, 3.8vw, 44px);
+  line-height: 1.15;
+}
+[data-site-theme] .site-h2 {
+  font-family: var(--site-font-heading);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--site-h2);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+}
+[data-site-theme] .site-h3 {
+  font-family: var(--site-font-heading);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--site-h3);
+  line-height: 1.35;
+}
+
+/* 斜幅 slant：顶部与底部海军蓝斜切色带 */
+[data-site-theme="slant"] .slant-top {
+  background: var(--site-ink);
+  color: #ffffff;
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
+}
+[data-site-theme="slant"] .slant-bot {
+  background: var(--site-ink);
+  color: #ffffff;
+  clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%);
+}
+
+/* 网格 mesh：淡网格首屏底纹与共享边线框 */
+[data-site-theme="mesh"] .mesh-grid-bg {
+  background-image:
+    linear-gradient(var(--site-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--site-line) 1px, transparent 1px);
+  background-size: 80px 80px;
+  background-position: center -1px;
+}
+
+/* 动效：滚动进入。组件加 data-reveal，IntersectionObserver 进入视口后加 data-revealed */
+[data-site-theme] [data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--site-dur-slow) var(--site-ease-standard),
+    transform var(--site-dur-slow) var(--site-ease-standard);
+  transition-delay: calc(var(--reveal-index, 0) * 60ms);
+}
+[data-site-theme] [data-reveal][data-revealed] {
+  opacity: 1;
+  transform: none;
+}
+
+/* 展台截图入场轻缩放 */
+[data-site-theme="stage"] [data-reveal="zoom"] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+[data-site-theme="stage"] [data-reveal="zoom"][data-revealed] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 素墨淡大字入场纯淡入无位移 */
+[data-site-theme="ink"] [data-reveal="fade"] {
+  opacity: 0;
+  transform: none;
+}
+[data-site-theme="ink"] [data-reveal="fade"][data-revealed] {
+  opacity: 1;
+}
+
+/* 键盘焦点可见且匹配当前风格强调色 */
+[data-site-theme] :focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-site-theme] [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  [data-site-theme] * {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}

@@ -68,10 +68,16 @@ export interface ProductPricingConfig {
   plans: PricingPlan[]
 }
 
+export interface ProductSiteStat {
+  value: string
+  label: string
+}
+
 export interface ProductSiteFeature {
   badge: string
   title: string
   description: string
+  image_url: string
 }
 
 export interface ProductSiteFaq {
@@ -80,12 +86,17 @@ export interface ProductSiteFaq {
 }
 
 export interface ProductSiteConfig {
+  theme: string
   accent_color: string
   logo_url: string
   hero_badge: string
   hero_title: string
   hero_subtitle: string
   hero_image_url: string
+  stats: ProductSiteStat[]
+  primary_cta_label: string
+  primary_cta_url: string
+  cta_title: string
   features: ProductSiteFeature[]
   faqs: ProductSiteFaq[]
   feedback_url: string

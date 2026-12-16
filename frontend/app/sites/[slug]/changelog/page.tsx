@@ -48,28 +48,31 @@ export default async function ProductSiteChangelogPage({
   }
 
   const shortName = getProductShortName(product.name)
+  const previewQuery =
+    !ctx.isSubdomain && ctx.previewTheme
+      ? `?preview_theme=${ctx.previewTheme}`
+      : ""
 
   return (
     <main className="py-12 sm:py-16">
-      <div className="wrap max-w-4xl space-y-10">
-        <header className="space-y-4 pb-8 border-b border-[#e6dfd8]">
+      <div className="site-wrap max-w-4xl space-y-10">
+        <header className="space-y-4 pb-8 border-b border-site-line">
           <Link
-            href={getSiteLink(ctx.basePath, "/")}
-            className="editorial-link tabular-mono text-xs"
+            href={`${getSiteLink(ctx.basePath, "/")}${previewQuery}`}
+            className="text-site-muted hover:text-site-ink tabular-mono text-xs inline-block"
           >
             ← 返回 {shortName} 首页
           </Link>
           <div className="space-y-2">
-            <div className="caption-upper text-[#6c6a64]">CHANGELOG</div>
-            <h1 className="display-xl text-[#141413]">更新日志</h1>
-            <p className="text-[15.5px] text-[#6c6a64]">
+            <h1 className="site-h1 text-site-ink">更新日志</h1>
+            <p className="text-[15.5px] text-site-muted">
               记录 {shortName} 的每个版本发布、功能演进与问题修复。
             </p>
           </div>
         </header>
 
         {product.releases.length === 0 ? (
-          <div className="rounded-[14px] border border-[#e6dfd8] bg-white p-8 text-sm text-[#6c6a64]">
+          <div className="rounded-site-card border border-site-line bg-site-surface p-8 text-sm text-site-muted">
             暂无历史版本日志，后续发布新版本后将在此按时间倒序展示。
           </div>
         ) : (
@@ -77,22 +80,19 @@ export default async function ProductSiteChangelogPage({
             {product.releases.map((rel, idx) => (
               <article
                 key={rel.id}
-                className="rounded-[16px] border border-[#e6dfd8] bg-white p-6 sm:p-8 space-y-4"
+                className="rounded-site-card border border-site-line bg-site-surface/60 p-6 sm:p-8 space-y-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#efe9de]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-site-line">
                   <div className="flex items-center gap-3">
-                    <span
-                      className="tabular-mono text-[15px] font-medium"
-                      style={{ color: "var(--product-accent)" }}
-                    >
+                    <span className="tabular-mono text-[15px] font-semibold text-site-ink">
                       {rel.version}
                     </span>
                     {idx === 0 && (
-                      <span className="tabular-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#141413]">
+                      <span className="tabular-mono text-[11px] px-2.5 py-0.5 rounded-full bg-site-accent text-site-on-accent">
                         LATEST
                       </span>
                     )}
-                    <span className="tabular-mono text-xs text-[#8e8b82]">
+                    <span className="tabular-mono text-xs text-site-muted">
                       {rel.release_date}
                     </span>
                   </div>
@@ -101,7 +101,7 @@ export default async function ProductSiteChangelogPage({
                       href={rel.release_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="editorial-link tabular-mono text-xs"
+                      className="text-site-ink hover:underline tabular-mono text-xs"
                     >
                       查看发行版 ↗
                     </a>

@@ -1,12 +1,13 @@
 "use client"
 
 /**
- * 独立产品官网外壳（专属吸顶导航 + 移动端抽屉 + 专属页脚）
+ * 独立产品官网外壳（挂载 `data-site-theme` + 专属导航 + 移动端抽屉 + 专属页脚）
  *
  * 设计准则：
- * - 沿用 AnqWorks 温暖克制编辑感设计体系，使用 CSS 变量 `--product-accent` 表达各产品独立品牌色；
- * - 导航仅展示该产品实际启用的模块（无文档隐藏「文档」，开源免费产品隐藏「定价」）；
- * - 页脚仅在底部保留克制署名回链主站 `anqworks.cc`，不喧宾夺主。
+ * - 最外层通过 `getSiteThemeAttrs(theme, accent_color)` 注入风格作用域与可选强调色覆盖；
+ * - 全部颜色走 `--site-*` / `site-*` 变量，零写死色值，自动适配 5 套浅色 + 5 套深色 + classic；
+ * - 主按钮统一由 `resolvePrimaryCta()` 推导，无链接时不留空位；
+ * - 预览模式携带 `?preview_theme=` 时在站内跳转自动保持预览风格，方便快速切换检验子页面。
  */
 
 import { useState, type ReactNode } from "react"
@@ -17,32 +18,41 @@ import {
   getProductShortName,
   getSiteLink,
   MAIN_SITE_ORIGIN,
-  resolveProductAccent,
+  resolvePrimaryCta,
 } from "@/lib/product-site"
+import {
+  getSiteThemeAttrs,
+  SITE_THEMES,
+  type SiteThemeKey,
+} from "@/lib/site-themes"
 import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
 
 interface ProductSiteShellProps {
   product: ProductDetail
   siteConfig: ProductSiteConfig
+  theme: SiteThemeKey
   docCount: number
   basePath: string
   isSubdomain: boolean
+  previewTheme: SiteThemeKey | null
   children: ReactNode
 }
 
 export function ProductSiteShell({
   product,
   siteConfig,
+  theme,
   docCount,
   basePath,
   isSubdomain,
+  previewTheme,
   children,
 }: ProductSiteShellProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
 
+  const themeAttrs = getSiteThemeAttrs(theme, siteConfig.accent_color)
   const shortName = getProductShortName(product.name)
-  const accent = resolveProductAccent(siteConfig)
   const hasDocs = docCount > 0
   const hasPricing = Boolean(product.pricing_enabled)
   const hasPrivacy = Boolean(product.privacy_policy_md?.trim())
@@ -52,33 +62,42 @@ export function ProductSiteShell({
     : ""
   const feedbackUrl =
     siteConfig.feedback_url || (githubUrl ? `${githubUrl}/issues` : "")
+  const primaryCta = resolvePrimaryCta(product, siteConfig, shortName)
+  const isDarkTheme =
+    theme !== "classic" && SITE_THEMES[theme].group === "dark"
 
-  const homeHref = getSiteLink(basePath, "/")
-  const docsHref = getSiteLink(basePath, "/docs")
-  const changelogHref = getSiteLink(basePath, "/changelog")
-  const pricingHref = getSiteLink(basePath, "/pricing")
-  const privacyHref = getSiteLink(basePath, "/privacy")
-  const termsHref = getSiteLink(basePath, "/terms")
+  const previewQuery =
+    !isSubdomain && previewTheme ? `?preview_theme=${previewTheme}` : ""
+  const linkWithPreview = (subpath: string) =>
+    `${getSiteLink(basePath, subpath)}${previewQuery}`
+
+  const homeHref = linkWithPreview("/")
+  const docsHref = linkWithPreview("/docs")
+  const changelogHref = linkWithPreview("/changelog")
+  const pricingHref = linkWithPreview("/pricing")
+  const privacyHref = linkWithPreview("/privacy")
+  const termsHref = linkWithPreview("/terms")
+
+  const homeMatch = getSiteLink(basePath, "/")
+  const docsMatch = getSiteLink(basePath, "/docs")
+  const changelogMatch = getSiteLink(basePath, "/changelog")
+  const pricingMatch = getSiteLink(basePath, "/pricing")
 
   const navItems: Array<{ label: string; href: string; matchPrefix: string }> = [
-    { label: "概览", href: homeHref, matchPrefix: homeHref },
+    { label: "概览", href: homeHref, matchPrefix: homeMatch },
     ...(hasDocs
-      ? [{ label: "文档", href: docsHref, matchPrefix: docsHref }]
+      ? [{ label: "文档", href: docsHref, matchPrefix: docsMatch }]
       : []),
-    {
-      label: "更新日志",
-      href: changelogHref,
-      matchPrefix: changelogHref,
-    },
+    { label: "更新日志", href: changelogHref, matchPrefix: changelogMatch },
     ...(hasPricing
-      ? [{ label: "定价", href: pricingHref, matchPrefix: pricingHref }]
+      ? [{ label: "定价", href: pricingHref, matchPrefix: pricingMatch }]
       : []),
   ]
 
-  function isActive(item: { href: string; matchPrefix: string }): boolean {
+  function isActive(item: { matchPrefix: string }): boolean {
     const current = pathname || "/"
-    if (item.href === homeHref) {
-      return current === homeHref || (isSubdomain && current === "/")
+    if (item.matchPrefix === homeMatch) {
+      return current === homeMatch || (isSubdomain && current === "/")
     }
     return (
       current === item.matchPrefix ||
@@ -86,22 +105,25 @@ export function ProductSiteShell({
     )
   }
 
-  const primaryCta = product.ms_store_url
-    ? { href: product.ms_store_url, label: "微软商店安装", isStore: true }
-    : product.download_url
-      ? { href: product.download_url, label: `下载 ${shortName}`, isStore: false }
-      : githubUrl
-        ? { href: githubUrl, label: "GitHub 仓库", isStore: false }
-        : null
+  const isSlantHome =
+    theme === "slant" &&
+    ((pathname || "/") === homeMatch ||
+      (isSubdomain && (pathname || "/") === "/"))
 
   return (
     <div
-      className="min-h-screen bg-[#faf9f5] text-[#141413] flex flex-col"
-      style={{ ["--product-accent" as string]: accent }}
+      {...themeAttrs}
+      className="min-h-screen bg-site-bg text-site-ink flex flex-col"
     >
-      {/* 顶部半透明吸顶导航 */}
-      <header className="sticky top-0 z-40 h-16 border-b border-[#e6dfd8]/90 bg-[#faf9f5]/85 backdrop-blur-md">
-        <div className="wrap h-full flex items-center justify-between gap-4">
+      {/* 顶部导航栏（斜幅首页顶部自动融入海军蓝斜切区） */}
+      <header
+        className={`sticky top-0 z-40 h-16 border-b backdrop-blur-md transition-colors ${
+          isSlantHome
+            ? "bg-site-ink/95 text-white border-white/15"
+            : "bg-site-bg/90 text-site-ink border-site-line"
+        }`}
+      >
+        <div className="site-wrap h-full flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 min-w-0">
             <Link
               href={homeHref}
@@ -112,22 +134,27 @@ export function ProductSiteShell({
                 <img
                   src={siteConfig.logo_url}
                   alt={shortName}
-                  className="h-7 w-7 rounded-[7px] object-cover border border-[#e6dfd8] bg-white shrink-0"
+                  className="h-7 w-7 rounded-[7px] object-cover border border-site-line bg-site-surface shrink-0"
                 />
               ) : (
                 <span
-                  className="h-7 w-7 rounded-[7px] inline-flex items-center justify-center text-white font-serif text-[15px] shrink-0"
-                  style={{ backgroundColor: "var(--product-accent)" }}
+                  className="h-7 w-7 rounded-[7px] inline-flex items-center justify-center bg-site-accent text-site-on-accent font-site-heading text-[15px] font-semibold shrink-0"
                   aria-hidden="true"
                 >
                   {shortName.slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <span className="font-medium text-[15px] tracking-[-0.01em] text-[#141413] truncate">
+              <span className="font-semibold text-[15px] tracking-[-0.01em] truncate max-w-[180px] sm:max-w-[260px]">
                 {shortName}
               </span>
               {product.latest_version && (
-                <span className="hidden sm:inline-flex tabular-mono text-[11px] px-2 py-0.5 rounded-full bg-[#efe9de] text-[#6c6a64] shrink-0">
+                <span
+                  className={`hidden sm:inline-flex tabular-mono text-[11px] px-2 py-0.5 rounded-full shrink-0 ${
+                    isSlantHome
+                      ? "bg-white/12 text-white/80"
+                      : "bg-site-surface text-site-muted border border-site-line"
+                  }`}
+                >
                   {product.latest_version}
                 </span>
               )}
@@ -141,12 +168,16 @@ export function ProductSiteShell({
                 const active = isActive(item)
                 return (
                   <Link
-                    key={item.href}
+                    key={item.matchPrefix}
                     href={item.href}
-                    className={`px-3 py-1.5 rounded-[7px] text-[13.5px] transition-colors ${
-                      active
-                        ? "bg-[#efe9de] text-[#141413] font-medium"
-                        : "text-[#6c6a64] hover:text-[#141413] hover:bg-[#f5f0e8]"
+                    className={`px-3 py-1.5 rounded-[7px] text-[13.5px] transition-colors whitespace-nowrap ${
+                      isSlantHome
+                        ? active
+                          ? "bg-white/15 text-white font-medium"
+                          : "text-white/75 hover:text-white hover:bg-white/10"
+                        : active
+                          ? "bg-site-surface text-site-ink font-medium"
+                          : "text-site-muted hover:text-site-ink hover:bg-site-surface/70"
                     }`}
                   >
                     {item.label}
@@ -164,7 +195,11 @@ export function ProductSiteShell({
                 rel="noopener noreferrer"
                 aria-label="GitHub 仓库"
                 title={product.github_repo}
-                className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] hover:bg-[#f5f0e8] text-[#3d3d3a] hover:text-[#141413] transition-colors"
+                className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-site-button border transition-colors ${
+                  isSlantHome
+                    ? "border-white/20 text-white/80 hover:text-white hover:bg-white/10"
+                    : "border-site-line bg-site-bg text-site-muted hover:text-site-ink hover:bg-site-surface"
+                }`}
               >
                 <svg
                   width="16"
@@ -183,12 +218,14 @@ export function ProductSiteShell({
                 href={primaryCta.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="press-btn h-9 px-3.5 rounded-[8px] text-white inline-flex items-center gap-1.5 text-[13px] font-medium transition-opacity hover:opacity-90"
-                style={{ backgroundColor: "var(--product-accent)" }}
+                className={`press-btn h-9 px-4 rounded-site-button inline-flex items-center gap-1.5 text-[13px] font-medium transition-all whitespace-nowrap ${
+                  theme === "cmd" || theme === "mesh"
+                    ? "bg-site-ink text-site-bg hover:brightness-90"
+                    : "bg-site-accent text-site-on-accent"
+                } ${isDarkTheme ? "hover:brightness-110" : "hover:brightness-95"}`}
               >
                 {primaryCta.isStore && <MicrosoftStoreIcon size={14} />}
-                <span>{primaryCta.label}</span>
-                <span aria-hidden="true">↗</span>
+                <span className="max-w-[140px] truncate">{primaryCta.label}</span>
               </a>
             )}
 
@@ -197,7 +234,11 @@ export function ProductSiteShell({
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="展开导航菜单"
               aria-expanded={mobileOpen}
-              className="md:hidden h-9 w-9 inline-flex items-center justify-center rounded-[8px] border border-[#e6dfd8] bg-[#faf9f5] text-[#141413]"
+              className={`md:hidden h-9 w-9 inline-flex items-center justify-center rounded-site-button border ${
+                isSlantHome
+                  ? "border-white/25 text-white"
+                  : "border-site-line bg-site-bg text-site-ink"
+              }`}
             >
               {mobileOpen ? "✕" : "☰"}
             </button>
@@ -206,18 +247,18 @@ export function ProductSiteShell({
 
         {/* 移动端折叠导航 */}
         {mobileOpen && (
-          <div className="md:hidden border-b border-[#e6dfd8] bg-[#faf9f5] px-6 py-3 space-y-1">
+          <div className="md:hidden border-b border-site-line bg-site-bg text-site-ink px-5 py-3 space-y-1">
             {navItems.map((item) => {
               const active = isActive(item)
               return (
                 <Link
-                  key={item.href}
+                  key={item.matchPrefix}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`block px-3 py-2 rounded-[7px] text-[14px] ${
+                  className={`block px-3 py-2.5 rounded-[7px] text-[14px] ${
                     active
-                      ? "bg-[#efe9de] text-[#141413] font-medium"
-                      : "text-[#6c6a64]"
+                      ? "bg-site-surface text-site-ink font-medium"
+                      : "text-site-muted"
                   }`}
                 >
                   {item.label}
@@ -231,138 +272,114 @@ export function ProductSiteShell({
       {/* 页面主体 */}
       <div className="flex-1">{children}</div>
 
-      {/* 专属产品页脚 */}
-      <footer className="border-t border-[#e6dfd8] bg-[#f5f0e8]/70">
-        <div className="wrap py-12 space-y-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            <div className="md:col-span-6 space-y-3">
-              <div className="flex items-center gap-2.5">
+      {/* 专属产品页脚（克制简约，不重复堆砌简介） */}
+      <footer className="border-t border-site-line bg-site-surface/50 text-site-muted">
+        <div className="site-wrap py-10 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-[13.5px]">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link
+                href={homeHref}
+                className="font-medium text-site-ink inline-flex items-center gap-2"
+              >
                 {siteConfig.logo_url ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={siteConfig.logo_url}
                     alt={shortName}
-                    className="h-6 w-6 rounded-[6px] object-cover border border-[#e6dfd8] bg-white"
+                    className="h-5 w-5 rounded-[5px] object-cover border border-site-line"
                   />
                 ) : (
                   <span
-                    className="h-6 w-6 rounded-[6px] inline-flex items-center justify-center text-white font-serif text-[13px]"
-                    style={{ backgroundColor: "var(--product-accent)" }}
+                    className="h-5 w-5 rounded-[5px] inline-flex items-center justify-center bg-site-accent text-site-on-accent text-[11px] font-semibold"
                     aria-hidden="true"
                   >
                     {shortName.slice(0, 1).toUpperCase()}
                   </span>
                 )}
-                <span className="font-medium text-[15px] text-[#141413]">
-                  {product.name}
-                </span>
-              </div>
-              <p className="text-[13.5px] leading-[1.7] text-[#6c6a64] max-w-md">
-                {product.summary}
-              </p>
+                <span>{shortName}</span>
+              </Link>
+              {hasDocs && (
+                <Link
+                  href={docsHref}
+                  className="hover:text-site-ink transition-colors"
+                >
+                  文档
+                </Link>
+              )}
+              <Link
+                href={changelogHref}
+                className="hover:text-site-ink transition-colors"
+              >
+                更新日志
+              </Link>
+              {hasPricing && (
+                <Link
+                  href={pricingHref}
+                  className="hover:text-site-ink transition-colors"
+                >
+                  定价
+                </Link>
+              )}
+              {hasPrivacy && (
+                <Link
+                  href={privacyHref}
+                  className="hover:text-site-ink transition-colors"
+                >
+                  隐私策略
+                </Link>
+              )}
+              {hasTerms && (
+                <Link
+                  href={termsHref}
+                  className="hover:text-site-ink transition-colors"
+                >
+                  服务条款
+                </Link>
+              )}
+              {feedbackUrl && (
+                <a
+                  href={feedbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-site-ink transition-colors"
+                >
+                  问题反馈 ↗
+                </a>
+              )}
+              {siteConfig.contact_email && (
+                <a
+                  href={`mailto:${siteConfig.contact_email}`}
+                  className="hover:text-site-ink transition-colors tabular-mono text-[12.5px]"
+                >
+                  {siteConfig.contact_email}
+                </a>
+              )}
             </div>
 
-            <div className="md:col-span-3 space-y-2.5">
-              <div className="caption-upper text-[#6c6a64]">PRODUCT</div>
-              <ul className="space-y-2 text-[13.5px] text-[#3d3d3a]">
-                <li>
-                  <Link href={homeHref} className="hover:text-[#141413]">
-                    产品概览
-                  </Link>
-                </li>
-                {hasDocs && (
-                  <li>
-                    <Link href={docsHref} className="hover:text-[#141413]">
-                      使用与开发文档
-                    </Link>
-                  </li>
-                )}
-                <li>
-                  <Link href={changelogHref} className="hover:text-[#141413]">
-                    更新日志
-                  </Link>
-                </li>
-                {hasPricing && (
-                  <li>
-                    <Link href={pricingHref} className="hover:text-[#141413]">
-                      定价方案
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            <div className="md:col-span-3 space-y-2.5">
-              <div className="caption-upper text-[#6c6a64]">SUPPORT & LEGAL</div>
-              <ul className="space-y-2 text-[13.5px] text-[#3d3d3a]">
-                {hasPrivacy && (
-                  <li>
-                    <Link href={privacyHref} className="hover:text-[#141413]">
-                      隐私策略
-                    </Link>
-                  </li>
-                )}
-                {hasTerms && (
-                  <li>
-                    <Link href={termsHref} className="hover:text-[#141413]">
-                      服务条款
-                    </Link>
-                  </li>
-                )}
-                {feedbackUrl && (
-                  <li>
-                    <a
-                      href={feedbackUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-[#141413]"
-                    >
-                      问题反馈 ↗
-                    </a>
-                  </li>
-                )}
-                {siteConfig.contact_email && (
-                  <li>
-                    <a
-                      href={`mailto:${siteConfig.contact_email}`}
-                      className="hover:text-[#141413] tabular-mono text-[12.5px]"
-                    >
-                      {siteConfig.contact_email}
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-[#e6dfd8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12.5px] text-[#6c6a64]">
-            <div>
-              © {new Date().getFullYear()} {shortName} · 由{" "}
+            <div className="text-[12.5px]">
+              © {new Date().getFullYear()} {shortName} ·{" "}
               <a
                 href={MAIN_SITE_ORIGIN}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="editorial-link"
+                className="hover:text-site-ink underline underline-offset-4"
               >
                 AnqWorks
-              </a>{" "}
-              /{" "}
-              <a
-                href="https://github.com/lijianqiao"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="editorial-link"
-              >
-                lijianqiao
-              </a>{" "}
-              构建
+              </a>
             </div>
-            {!isSubdomain && (
-              <span className="tabular-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#efe9de] text-[#6c6a64]">
-                站内预览模式 · 正式地址：{product.slug}.anqworks.cc
-              </span>
-            )}
           </div>
+
+          {!isSubdomain && (
+            <div className="pt-4 border-t border-site-line/70 flex flex-wrap items-center justify-between gap-2 text-[11.5px] tabular-mono">
+              <span>
+                预览模式 · 当前风格：
+                {theme === "classic"
+                  ? "现有样式 (classic)"
+                  : `${SITE_THEMES[theme].name} (${theme})`}
+              </span>
+              <span>正式子域名：{product.slug}.anqworks.cc</span>
+            </div>
+          )}
         </div>
       </footer>
     </div>
