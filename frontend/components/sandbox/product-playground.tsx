@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import type { Product } from "@/lib/types"
 import { EXPO_OUT, SPRING_PRECISION } from "@/lib/motion-tokens"
 import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
+import { getProductSiteUrl } from "@/lib/product-site"
 
 interface InteractiveCommand {
   id: string
@@ -819,6 +820,17 @@ export function ProductPlayground({
                       <span>
                         {isReleaseLink ? "GitHub Releases 下载" : "前往 GitHub 仓库"}
                       </span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {activeProduct.site_enabled && (
+                    <a
+                      href={getProductSiteUrl(activeProduct.slug)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press-btn h-10 px-4 rounded-[8px] border border-[#181715] bg-[#faf9f5] hover:bg-[#181715] text-[#141413] hover:text-[#faf9f5] inline-flex items-center gap-1 text-[13px] font-medium transition-colors"
+                    >
+                      <span>独立官网</span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}

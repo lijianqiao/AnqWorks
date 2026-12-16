@@ -16,6 +16,8 @@ import type {
   PostKind,
   Product,
   ProductDetail,
+  ProductDoc,
+  ProductDocSummary,
   ProductPricingConfig,
   Release,
   SiteProfile,
@@ -24,6 +26,7 @@ import type {
   UpdateProfileInput,
   UploadResult,
   UpsertPostInput,
+  UpsertProductDocInput,
   UpsertProductInput,
   UpsertReleaseInput,
 } from "./types"
@@ -102,6 +105,23 @@ export function fetchPublicProducts(): Promise<Product[]> {
 
 export function fetchPublicProductBySlug(slug: string): Promise<ProductDetail> {
   return request<ProductDetail>(`/api/v1/products/${encodeURIComponent(slug)}`)
+}
+
+export function fetchPublicProductDocs(
+  slug: string
+): Promise<ProductDocSummary[]> {
+  return request<ProductDocSummary[]>(
+    `/api/v1/products/${encodeURIComponent(slug)}/docs`
+  )
+}
+
+export function fetchPublicProductDocBySlug(
+  slug: string,
+  docSlug: string
+): Promise<ProductDoc> {
+  return request<ProductDoc>(
+    `/api/v1/products/${encodeURIComponent(slug)}/docs/${encodeURIComponent(docSlug)}`
+  )
 }
 
 export function fetchPublicPosts(params?: {
@@ -227,6 +247,44 @@ export function updateAdminProductPricing(
   )
 }
 
+export function fetchAdminProductDocs(productId: string): Promise<ProductDoc[]> {
+  return request<ProductDoc[]>(`/api/v1/admin/products/${productId}/docs`)
+}
+
+export function createAdminProductDoc(
+  productId: string,
+  input: UpsertProductDocInput
+): Promise<ProductDoc> {
+  return request<ProductDoc>(`/api/v1/admin/products/${productId}/docs`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateAdminProductDoc(
+  productId: string,
+  docId: string,
+  input: UpsertProductDocInput
+): Promise<ProductDoc> {
+  return request<ProductDoc>(
+    `/api/v1/admin/products/${productId}/docs/${docId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }
+  )
+}
+
+export function deleteAdminProductDoc(
+  productId: string,
+  docId: string
+): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/v1/admin/products/${productId}/docs/${docId}`,
+    { method: "DELETE" }
+  )
+}
+
 export function fetchAdminPosts(kind?: PostKind): Promise<Post[]> {
   const qs = kind ? `?kind=${kind}` : ""
   return request<Post[]>(`/api/v1/admin/posts${qs}`)
@@ -257,7 +315,7 @@ export function deleteAdminPost(id: string): Promise<{ ok: boolean }> {
 
 export function uploadAdminAsset(
   file: File,
-  folder: "covers" | "posts" | "models" | "payments"
+  folder: "covers" | "posts" | "models" | "payments" | "sites"
 ): Promise<UploadResult> {
   const fd = new FormData()
   fd.append("folder", folder)

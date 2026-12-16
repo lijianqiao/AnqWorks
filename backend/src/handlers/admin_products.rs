@@ -23,20 +23,28 @@ use crate::{
     models::{
         AdminProductItem, Product, ProductPricingConfig, Release, SyncGithubResult,
         UpdateProductPricingRequest, UpsertProductRequest, UpsertReleaseRequest,
-        validate_pricing_plans, validate_product_status,
+        validate_pricing_plans, validate_product_status, validate_site_config,
     },
     state::AppState,
-    validation::{validate_github_repo, validate_slug},
+    validation::{validate_github_repo, validate_site_subdomain_slug, validate_slug},
 };
 
 fn validate_product_req(req: &UpsertProductRequest) -> AppResult<()> {
-    validate_slug(req.slug.trim())?;
+    let slug = req.slug.trim();
+    if req.site_enabled {
+        validate_site_subdomain_slug(slug)?;
+    } else {
+        validate_slug(slug)?;
+    }
     if req.name.trim().is_empty() {
         return Err(AppError::BadRequest("产品名称不能为空".to_string()));
     }
     validate_product_status(req.status.trim())?;
     if !req.github_repo.trim().is_empty() {
         validate_github_repo(&req.github_repo)?;
+    }
+    if let Some(ref cfg) = req.site_config {
+        validate_site_config(cfg)?;
     }
     Ok(())
 }

@@ -24,11 +24,17 @@ import { CheckoutDialog } from "./checkout-dialog"
 interface ProductPricingViewProps {
   product: ProductDetail
   paymentMethods: PaymentMethodConfig[]
+  /** main = 主站 /products/[slug]/pricing；site = 产品独立官网 /pricing */
+  mode?: "main" | "site"
+  /** 独立官网模式下的路径前缀（子域名为 ""，站内预览为 "/sites/<slug>"） */
+  basePath?: string
 }
 
 export function ProductPricingView({
   product,
   paymentMethods,
+  mode = "main",
+  basePath = "",
 }: ProductPricingViewProps) {
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null)
 
@@ -54,22 +60,46 @@ export function ProductPricingView({
       {/* 顶部返回导航与产品定价头 */}
       <div className="space-y-6 pb-10 border-b border-[#e6dfd8]">
         <div className="flex flex-wrap items-center gap-4 tabular-mono text-xs text-[#6c6a64]">
-          <Link href={`/products/${product.slug}`} className="editorial-link">
-            ← 返回 {shortName} 详情
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/#products" className="hover:text-[#141413] transition-colors">
-            作品矩阵
-          </Link>
-          {Boolean(product.privacy_policy_md?.trim()) && (
+          {mode === "site" ? (
             <>
+              <Link href={basePath || "/"} className="editorial-link">
+                ← 返回 {shortName} 首页
+              </Link>
+              {Boolean(product.privacy_policy_md?.trim()) && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    href={`${basePath}/privacy`}
+                    className="hover:text-[#141413] transition-colors"
+                  >
+                    隐私策略
+                  </Link>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <Link href={`/products/${product.slug}`} className="editorial-link">
+                ← 返回 {shortName} 详情
+              </Link>
               <span aria-hidden="true">/</span>
               <Link
-                href={`/products/${product.slug}/privacy`}
+                href="/#products"
                 className="hover:text-[#141413] transition-colors"
               >
-                隐私策略
+                作品矩阵
               </Link>
+              {Boolean(product.privacy_policy_md?.trim()) && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    href={`/products/${product.slug}/privacy`}
+                    className="hover:text-[#141413] transition-colors"
+                  >
+                    隐私策略
+                  </Link>
+                </>
+              )}
             </>
           )}
         </div>

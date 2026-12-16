@@ -13,8 +13,9 @@ use uuid::Uuid;
 use crate::{
     error::{AppError, AppResult},
     models::{
-        AdminProductItem, PricingPlan, Product, ProductDetail, ProductPricingConfig, Release,
-        UpdateProductPricingRequest, UpsertProductRequest, UpsertReleaseRequest,
+        AdminProductItem, PricingPlan, Product, ProductDetail, ProductPricingConfig,
+        ProductSiteConfig, Release, UpdateProductPricingRequest, UpsertProductRequest,
+        UpsertReleaseRequest,
     },
 };
 
@@ -25,7 +26,7 @@ pub async fn list_public_products(pool: &PgPool) -> AppResult<Vec<Product>> {
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
                pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
-               ms_store_url, sort_order, is_published, created_at, updated_at
+               ms_store_url, site_enabled, site_config, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE is_published = true
         ORDER BY sort_order ASC, created_at DESC
@@ -44,7 +45,7 @@ pub async fn get_public_product_by_slug(pool: &PgPool, slug: &str) -> AppResult<
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
                pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
-               ms_store_url, sort_order, is_published, created_at, updated_at
+               ms_store_url, site_enabled, site_config, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE slug = $1 AND is_published = true
         "#,
@@ -68,16 +69,17 @@ pub async fn get_public_product_by_slug(pool: &PgPool, slug: &str) -> AppResult<
     })
 }
 
-/// 后台查询全部产品（含未公开）及各自版本数与启用定价档位数
+/// 后台查询全部产品（含未公开）及各自版本数、启用定价档位数与文档篇数
 pub async fn list_admin_products(pool: &PgPool) -> AppResult<Vec<AdminProductItem>> {
     let rows = sqlx::query_as::<_, AdminProductItem>(
         r#"
         SELECT p.id, p.slug, p.name, p.summary, p.description_md, p.status, p.platforms,
                p.github_repo, p.download_url, p.cover_url, p.model_url, p.latest_version,
                p.pricing_enabled, p.pricing_note, p.privacy_policy_md, p.privacy_policy_updated_at,
-               p.ms_store_url, p.sort_order, p.is_published, p.created_at, p.updated_at,
+               p.ms_store_url, p.site_enabled, p.site_config, p.sort_order, p.is_published, p.created_at, p.updated_at,
                (SELECT COUNT(*) FROM releases r WHERE r.product_id = p.id) AS release_count,
-               (SELECT COUNT(*) FROM product_pricing_plans pp WHERE pp.product_id = p.id AND pp.is_enabled = true) AS pricing_plan_count
+               (SELECT COUNT(*) FROM product_pricing_plans pp WHERE pp.product_id = p.id AND pp.is_enabled = true) AS pricing_plan_count,
+               (SELECT COUNT(*) FROM product_docs pd WHERE pd.product_id = p.id) AS doc_count
         FROM products p
         ORDER BY p.sort_order ASC, p.created_at DESC
         "#,
@@ -95,7 +97,7 @@ pub async fn get_product_by_id(pool: &PgPool, id: Uuid) -> AppResult<Product> {
         SELECT id, slug, name, summary, description_md, status, platforms,
                github_repo, download_url, cover_url, model_url, latest_version,
                pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
-               ms_store_url, sort_order, is_published, created_at, updated_at
+               ms_store_url, site_enabled, site_config, sort_order, is_published, created_at, updated_at
         FROM products
         WHERE id = $1
         "#,
@@ -108,6 +110,7 @@ pub async fn get_product_by_id(pool: &PgPool, id: Uuid) -> AppResult<Product> {
 
 /// 新增产品
 pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppResult<Product> {
+    let site_config = req.site_config.clone().unwrap_or_default();
     let res = sqlx::query_as::<_, Product>(
         r#"
         INSERT INTO products (
@@ -115,17 +118,17 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
             github_repo, download_url, cover_url, model_url,
             latest_version, pricing_enabled, pricing_note,
             privacy_policy_md, privacy_policy_updated_at,
-            ms_store_url, sort_order, is_published
+            ms_store_url, site_enabled, site_config, sort_order, is_published
         )
         VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
             $14, CASE WHEN btrim($14) = '' THEN NULL ELSE now() END,
-            $15, $16, $17
+            $15, $16, $17, $18, $19
         )
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
                   pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
-                  ms_store_url, sort_order, is_published, created_at, updated_at
+                  ms_store_url, site_enabled, site_config, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(req.slug.trim())
@@ -143,6 +146,8 @@ pub async fn create_product(pool: &PgPool, req: &UpsertProductRequest) -> AppRes
     .bind(req.pricing_note.trim())
     .bind(&req.privacy_policy_md)
     .bind(req.ms_store_url.trim())
+    .bind(req.site_enabled)
+    .bind(Json::<ProductSiteConfig>(site_config))
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_one(pool)
@@ -157,6 +162,7 @@ pub async fn update_product(
     id: Uuid,
     req: &UpsertProductRequest,
 ) -> AppResult<Product> {
+    let site_config_json = req.site_config.as_ref().map(Json);
     let res = sqlx::query_as::<_, Product>(
         r#"
         UPDATE products
@@ -180,14 +186,16 @@ pub async fn update_product(
                 ELSE COALESCE(privacy_policy_updated_at, now())
             END,
             ms_store_url = $16,
-            sort_order = $17,
-            is_published = $18,
+            site_enabled = $17,
+            site_config = COALESCE($18, site_config),
+            sort_order = $19,
+            is_published = $20,
             updated_at = now()
         WHERE id = $1
         RETURNING id, slug, name, summary, description_md, status, platforms,
                   github_repo, download_url, cover_url, model_url, latest_version,
                   pricing_enabled, pricing_note, privacy_policy_md, privacy_policy_updated_at,
-                  ms_store_url, sort_order, is_published, created_at, updated_at
+                  ms_store_url, site_enabled, site_config, sort_order, is_published, created_at, updated_at
         "#,
     )
     .bind(id)
@@ -206,6 +214,8 @@ pub async fn update_product(
     .bind(req.pricing_note.trim())
     .bind(&req.privacy_policy_md)
     .bind(req.ms_store_url.trim())
+    .bind(req.site_enabled)
+    .bind(site_config_json)
     .bind(req.sort_order)
     .bind(req.is_published)
     .fetch_optional(pool)

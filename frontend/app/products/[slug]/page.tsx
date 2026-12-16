@@ -22,6 +22,7 @@ import { TranslucentNav } from "@/components/layout/translucent-nav"
 import { MonumentalFooter } from "@/components/layout/monumental-footer"
 import { MarkdownView } from "@/components/content/markdown-view"
 import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
+import { getProductSiteUrl } from "@/lib/product-site"
 
 export const dynamic = "force-dynamic"
 
@@ -143,6 +144,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
+                {product.site_enabled && (
+                  <a
+                    href={getProductSiteUrl(product.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press-btn h-10 px-5 rounded-[8px] border border-[#181715] bg-[#faf9f5] hover:bg-[#181715] text-[#141413] hover:text-[#faf9f5] inline-flex items-center gap-1.5 text-[14px] font-medium transition-colors"
+                  >
+                    <span>访问独立官网</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
                 {product.ms_store_url && (
                   <a
                     href={product.ms_store_url}

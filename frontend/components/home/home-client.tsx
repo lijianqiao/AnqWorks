@@ -27,6 +27,7 @@ import { ProductPlayground } from "@/components/sandbox/product-playground"
 import { ArchitectureCodeBand } from "@/components/home/architecture-code-band"
 import { WritingSection } from "@/components/content/writing-section"
 import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
+import { getProductSiteUrl } from "@/lib/product-site"
 
 interface HomeClientProps {
   profile: SiteProfile
@@ -337,6 +338,18 @@ export function HomeClient({ profile, products, posts }: HomeClientProps) {
                           className="flex items-center gap-3 shrink-0"
                           onClick={(e) => e.stopPropagation()}
                         >
+                          {product.site_enabled && (
+                            <a
+                              href={getProductSiteUrl(product.slug)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`访问 ${product.name} 独立官网`}
+                              className="inline-flex items-center gap-0.5 text-[#141413] hover:text-[#cc785c] font-medium transition-colors"
+                            >
+                              <span>官网</span>
+                              <span aria-hidden="true">↗</span>
+                            </a>
+                          )}
                           {product.ms_store_url && (
                             <a
                               href={product.ms_store_url}

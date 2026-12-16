@@ -4,15 +4,39 @@
  * - 标题采用 400 字重衬线体（#141413），正文采用温润暖墨（#3d3d3a）；
  * - 链接使用单一陶土珊瑚红（#cc785c），行内代码为暖米色（#efe9de），代码块为暖炭黑（#181715）。
  */
+import { isValidElement, type ReactNode } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { slugifyHeading } from "@/lib/product-site"
 
 interface MarkdownViewProps {
   content: string
   className?: string
 }
 
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node)
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join("")
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children)
+  }
+  return ""
+}
+
 export function MarkdownView({ content, className }: MarkdownViewProps) {
+  const seenHeadings = new Map<string, number>()
+
+  function nextHeadingId(children: ReactNode): string {
+    const base = slugifyHeading(extractNodeText(children))
+    const count = seenHeadings.get(base) ?? 0
+    seenHeadings.set(base, count + 1)
+    return count === 0 ? base : `${base}-${count + 1}`
+  }
+
   return (
     <div
       className={`space-y-4 text-[15px] leading-[1.75] text-[#3d3d3a] ${className ?? ""}`}
@@ -25,16 +49,28 @@ export function MarkdownView({ content, className }: MarkdownViewProps) {
               {children}
             </h1>
           ),
-          h2: ({ children }) => (
-            <h2 className="font-serif text-2xl font-normal tracking-[-0.3px] text-[#141413] pt-3">
-              {children}
-            </h2>
-          ),
-          h3: ({ children }) => (
-            <h3 className="text-lg font-medium text-[#141413] pt-2">
-              {children}
-            </h3>
-          ),
+          h2: ({ children }) => {
+            const id = nextHeadingId(children)
+            return (
+              <h2
+                id={id}
+                className="font-serif text-2xl font-normal tracking-[-0.3px] text-[#141413] pt-3 scroll-mt-24"
+              >
+                {children}
+              </h2>
+            )
+          },
+          h3: ({ children }) => {
+            const id = nextHeadingId(children)
+            return (
+              <h3
+                id={id}
+                className="text-lg font-medium text-[#141413] pt-2 scroll-mt-24"
+              >
+                {children}
+              </h3>
+            )
+          },
           p: ({ children }) => <p className="leading-[1.75]">{children}</p>,
           ul: ({ children }) => (
             <ul className="list-disc pl-5 space-y-1.5">{children}</ul>

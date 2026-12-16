@@ -68,6 +68,48 @@ export interface ProductPricingConfig {
   plans: PricingPlan[]
 }
 
+export interface ProductSiteFeature {
+  badge: string
+  title: string
+  description: string
+}
+
+export interface ProductSiteFaq {
+  question: string
+  answer: string
+}
+
+export interface ProductSiteConfig {
+  accent_color: string
+  logo_url: string
+  hero_badge: string
+  hero_title: string
+  hero_subtitle: string
+  hero_image_url: string
+  features: ProductSiteFeature[]
+  faqs: ProductSiteFaq[]
+  feedback_url: string
+  contact_email: string
+  terms_md: string
+}
+
+export interface ProductDocSummary {
+  id: string
+  product_id: string
+  slug: string
+  category: string
+  title: string
+  summary: string
+  sort_order: number
+  updated_at: string
+}
+
+export interface ProductDoc extends ProductDocSummary {
+  content_md: string
+  is_published: boolean
+  created_at: string
+}
+
 export interface Product {
   id: string
   slug: string
@@ -86,6 +128,8 @@ export interface Product {
   privacy_policy_md: string
   privacy_policy_updated_at: string | null
   ms_store_url: string
+  site_enabled: boolean
+  site_config?: ProductSiteConfig
   sort_order: number
   is_published: boolean
   created_at: string
@@ -95,6 +139,7 @@ export interface Product {
 export interface AdminProductItem extends Product {
   release_count: number
   pricing_plan_count: number
+  doc_count: number
 }
 
 export interface Release {
@@ -175,6 +220,18 @@ export interface UpsertProductInput {
   pricing_note?: string
   privacy_policy_md?: string
   ms_store_url?: string
+  site_enabled?: boolean
+  site_config?: ProductSiteConfig
+  sort_order: number
+  is_published: boolean
+}
+
+export interface UpsertProductDocInput {
+  slug: string
+  category: string
+  title: string
+  summary: string
+  content_md: string
   sort_order: number
   is_published: boolean
 }

@@ -51,6 +51,54 @@ pub fn validate_slug(slug: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// 系统保留子域名列表（开启独立产品官网时禁止占用）
+const RESERVED_SUBDOMAINS: &[&str] = &[
+    "www",
+    "api",
+    "admin",
+    "mail",
+    "static",
+    "cdn",
+    "app",
+    "sites",
+    "anqworks",
+    "localhost",
+    "docs",
+    "blog",
+    "status",
+];
+
+/// 校验独立产品官网使用的子域名标签合法性（遵循 DNS 单标签 ≤ 63 字符且避开系统保留字）
+pub fn validate_site_subdomain_slug(slug: &str) -> AppResult<()> {
+    validate_slug(slug)?;
+    if slug.len() > 63 {
+        return Err(AppError::BadRequest(
+            "开启独立官网时产品 slug 长度不能超过 63 个字符".to_string(),
+        ));
+    }
+    if RESERVED_SUBDOMAINS.contains(&slug) {
+        return Err(AppError::BadRequest(format!(
+            "子域名 `{slug}` 为系统保留名称，不能用作独立产品官网"
+        )));
+    }
+    Ok(())
+}
+
+/// 校验可选的十六进制主题强调色（留空使用默认色，否则必须为 `#RRGGBB`）
+pub fn validate_hex_color(color: &str) -> AppResult<()> {
+    let trimmed = color.trim();
+    if trimmed.is_empty() {
+        return Ok(());
+    }
+    let bytes = trimmed.as_bytes();
+    if bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(());
+    }
+    Err(AppError::BadRequest(
+        "主题强调色必须为标准 6 位十六进制颜色，例如 #cc785c".to_string(),
+    ))
+}
+
 /// 校验 GitHub 仓库标识（`owner/repo`）
 pub fn validate_github_repo(repo: &str) -> AppResult<(&str, &str)> {
     let trimmed = repo.trim();
@@ -119,10 +167,11 @@ pub fn validate_upload(
         Some("posts") => "posts",
         Some("models") => "models",
         Some("payments") => "payments",
+        Some("sites") => "sites",
         None | Some("") => default_folder,
         Some(_) => {
             return Err(AppError::BadRequest(
-                "folder 仅允许 covers、posts、models 或 payments".to_string(),
+                "folder 仅允许 covers、posts、models、payments 或 sites".to_string(),
             ));
         }
     };
@@ -175,6 +224,22 @@ mod tests {
         assert!(validate_upload("huge.png", MAX_IMAGE_BYTES + 1, None).is_err());
         assert!(validate_upload("huge.glb", MAX_GLB_BYTES + 1, None).is_err());
         assert!(validate_upload("empty.png", 0, None).is_err());
+    }
+
+    #[test]
+    fn site_subdomain_and_hex_color_validation_works() {
+        assert!(validate_site_subdomain_slug("litedisk").is_ok());
+        assert!(validate_site_subdomain_slug("zeph-bar").is_ok());
+        assert!(validate_site_subdomain_slug("www").is_err());
+        assert!(validate_site_subdomain_slug("admin").is_err());
+        assert!(validate_site_subdomain_slug("api").is_err());
+        assert!(validate_site_subdomain_slug(&"a".repeat(64)).is_err());
+
+        assert!(validate_hex_color("").is_ok());
+        assert!(validate_hex_color("#cc785c").is_ok());
+        assert!(validate_hex_color("#1A2B3C").is_ok());
+        assert!(validate_hex_color("#fff").is_err());
+        assert!(validate_hex_color("red;background:url(x)").is_err());
     }
 
     #[test]

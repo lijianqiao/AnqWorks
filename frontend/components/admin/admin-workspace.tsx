@@ -23,6 +23,8 @@ import {
   type PricingPlanDraft,
 } from "@/components/admin/product-pricing-editor"
 import { HomeDisplayEditor } from "@/components/admin/home-display-editor"
+import { ProductSiteEditor } from "@/components/admin/product-site-editor"
+import { ProductDocsEditor } from "@/components/admin/product-docs-editor"
 import {
   ApiError,
   createAdminPost,
@@ -32,6 +34,7 @@ import {
   deleteAdminProduct,
   deleteAdminRelease,
   fetchAdminPosts,
+  fetchAdminProductDocs,
   fetchAdminProductPricing,
   fetchAdminProducts,
   fetchAdminReleases,
@@ -51,6 +54,10 @@ import {
   normalizePaymentMethods,
 } from "@/lib/pricing"
 import { DEFAULT_HOME_CONFIG, normalizeHomeConfig } from "@/lib/home-config"
+import {
+  DEFAULT_PRODUCT_SITE_CONFIG,
+  normalizeProductSiteConfig,
+} from "@/lib/product-site"
 import type {
   AdminProductItem,
   AuthMe,
@@ -58,13 +65,21 @@ import type {
   PaymentMethodConfig,
   Post,
   PostKind,
+  ProductDoc,
+  ProductSiteConfig,
   ProductStatus,
   Release,
   SocialLink,
 } from "@/lib/types"
 
 type AdminTab = "products" | "posts" | "home" | "profile"
-type ProductSubTab = "details" | "pricing" | "privacy" | "releases"
+type ProductSubTab =
+  | "details"
+  | "site"
+  | "docs"
+  | "pricing"
+  | "privacy"
+  | "releases"
 
 const EMPTY_PRODUCT_FORM = {
   slug: "",
@@ -82,6 +97,8 @@ const EMPTY_PRODUCT_FORM = {
   pricing_note: "",
   privacy_policy_md: "",
   ms_store_url: "",
+  site_enabled: false,
+  site_config: { ...DEFAULT_PRODUCT_SITE_CONFIG } as ProductSiteConfig,
   sort_order: 100,
   is_published: false,
 }
@@ -141,6 +158,7 @@ export function AdminWorkspace() {
     toPricingPlanDrafts(mergePlansWithTemplates([]))
   )
   const [releases, setReleases] = useState<Release[]>([])
+  const [productDocs, setProductDocs] = useState<ProductDoc[]>([])
   const [newRelVersion, setNewRelVersion] = useState("")
   const [newRelUrl, setNewRelUrl] = useState("")
   const [newRelLog, setNewRelLog] = useState("")
@@ -222,15 +240,19 @@ export function AdminWorkspace() {
       pricing_note: item.pricing_note ?? "",
       privacy_policy_md: item.privacy_policy_md ?? "",
       ms_store_url: item.ms_store_url ?? "",
+      site_enabled: Boolean(item.site_enabled),
+      site_config: normalizeProductSiteConfig(item.site_config),
       sort_order: item.sort_order,
       is_published: item.is_published,
     })
     setPreviewPrivacyMd(false)
-    const [relsRes, pricingRes] = await Promise.allSettled([
+    const [relsRes, pricingRes, docsRes] = await Promise.allSettled([
       fetchAdminReleases(item.id),
       fetchAdminProductPricing(item.id),
+      fetchAdminProductDocs(item.id),
     ])
     setReleases(relsRes.status === "fulfilled" ? relsRes.value : [])
+    setProductDocs(docsRes.status === "fulfilled" ? docsRes.value : [])
     if (pricingRes.status === "fulfilled") {
       setProductForm((prev) => ({
         ...prev,
@@ -308,6 +330,8 @@ export function AdminWorkspace() {
         pricing_note: productForm.pricing_note,
         privacy_policy_md: productForm.privacy_policy_md,
         ms_store_url: productForm.ms_store_url.trim(),
+        site_enabled: productForm.site_enabled,
+        site_config: productForm.site_config,
         sort_order: Number(productForm.sort_order) || 100,
         is_published: productForm.is_published,
       }
@@ -321,6 +345,28 @@ export function AdminWorkspace() {
       notify("作品已保存，前台缓存已实时刷新")
     } catch (err) {
       notify(err instanceof Error ? err.message : "保存作品失败")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUploadSiteImage(
+    file: File,
+    field: "logo_url" | "hero_image_url"
+  ) {
+    setBusy(true)
+    try {
+      const res = await uploadAdminAsset(file, "sites")
+      setProductForm((prev) => ({
+        ...prev,
+        site_config: {
+          ...prev.site_config,
+          [field]: res.url,
+        },
+      }))
+      notify("图片上传成功，记得点击保存独立官网配置")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "上传图片失败")
     } finally {
       setBusy(false)
     }
@@ -368,6 +414,7 @@ export function AdminWorkspace() {
         setSelectedProductId(null)
         setProductForm(EMPTY_PRODUCT_FORM)
         setReleases([])
+        setProductDocs([])
       }
       notify("已删除作品")
     } catch (err) {
@@ -787,6 +834,7 @@ export function AdminWorkspace() {
                     toPricingPlanDrafts(mergePlansWithTemplates([]))
                   )
                   setReleases([])
+                  setProductDocs([])
                 }}
                 className="press-btn px-3 py-1.5 rounded-[8px] bg-[#181715] hover:bg-[#252320] text-[#faf9f5] text-xs font-medium"
               >
@@ -918,6 +966,8 @@ export function AdminWorkspace() {
                     <div className="tabular-mono text-[11px] text-[#6c6a64] truncate">
                       /{p.slug} · {p.is_published ? "公开" : "草稿"} ·{" "}
                       {p.release_count} 版本
+                      {p.site_enabled ? " · 官网" : ""}
+                      {p.doc_count > 0 ? ` · ${p.doc_count}文档` : ""}
                       {p.ms_store_url ? " · 商店" : ""}
                       {p.pricing_enabled ? ` · 定价(${p.pricing_plan_count}档)` : ""}
                       {p.privacy_policy_md?.trim() ? " · 隐私" : ""}
@@ -1008,6 +1058,13 @@ export function AdminWorkspace() {
                       [
                         ["details", "基础与详情"],
                         [
+                          "site",
+                          productForm.site_enabled
+                            ? "独立官网 · 已开启"
+                            : "独立官网",
+                        ],
+                        ["docs", `文档中心 (${productDocs.length})`],
+                        [
                           "pricing",
                           productForm.pricing_enabled
                             ? "定价方案 · 已开启"
@@ -1040,8 +1097,8 @@ export function AdminWorkspace() {
               </div>
               <div className="flex items-center gap-2">
                 {selectedProductId &&
-                  productSubTab !== "pricing" &&
-                  productSubTab !== "privacy" && (
+                  (productSubTab === "details" ||
+                    productSubTab === "releases") && (
                     <button
                       disabled={busy}
                       onClick={handleSyncGithub}
@@ -1061,7 +1118,43 @@ export function AdminWorkspace() {
               </div>
             </div>
 
-            {productSubTab === "pricing" && selectedProductId ? (
+            {productSubTab === "site" && selectedProductId ? (
+              <ProductSiteEditor
+                productSlug={productForm.slug}
+                productName={productForm.name}
+                siteEnabled={productForm.site_enabled}
+                siteConfig={productForm.site_config}
+                busy={busy}
+                onToggleEnabled={(enabled) =>
+                  setProductForm((prev) => ({
+                    ...prev,
+                    site_enabled: enabled,
+                  }))
+                }
+                onChangeConfig={(site_config) =>
+                  setProductForm((prev) => ({ ...prev, site_config }))
+                }
+                onUploadImage={handleUploadSiteImage}
+                onSave={handleSaveProduct}
+                onNotify={notify}
+              />
+            ) : productSubTab === "docs" && selectedProductId ? (
+              <ProductDocsEditor
+                key={selectedProductId}
+                productId={selectedProductId}
+                productSlug={productForm.slug}
+                siteEnabled={productForm.site_enabled}
+                docs={productDocs}
+                onRefresh={async () => {
+                  const [docsList] = await Promise.all([
+                    fetchAdminProductDocs(selectedProductId),
+                    loadAll(),
+                  ])
+                  setProductDocs(docsList)
+                }}
+                onNotify={notify}
+              />
+            ) : productSubTab === "pricing" && selectedProductId ? (
               <ProductPricingEditor
                 productSlug={productForm.slug}
                 pricingEnabled={productForm.pricing_enabled}

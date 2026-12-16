@@ -115,6 +115,53 @@ pub struct UpdateProfileRequest {
     pub home_config: Option<HomeDisplayConfig>,
 }
 
+/// 独立产品官网核心特性项
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteFeature {
+    #[serde(default)]
+    pub badge: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+/// 独立产品官网常见问题项
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteFaq {
+    #[serde(default)]
+    pub question: String,
+    #[serde(default)]
+    pub answer: String,
+}
+
+/// 独立产品官网配置（存放在 `products.site_config` JSONB 中）
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteConfig {
+    #[serde(default)]
+    pub accent_color: String,
+    #[serde(default)]
+    pub logo_url: String,
+    #[serde(default)]
+    pub hero_badge: String,
+    #[serde(default)]
+    pub hero_title: String,
+    #[serde(default)]
+    pub hero_subtitle: String,
+    #[serde(default)]
+    pub hero_image_url: String,
+    #[serde(default)]
+    pub features: Vec<ProductSiteFeature>,
+    #[serde(default)]
+    pub faqs: Vec<ProductSiteFaq>,
+    #[serde(default)]
+    pub feedback_url: String,
+    #[serde(default)]
+    pub contact_email: String,
+    #[serde(default)]
+    pub terms_md: String,
+}
+
 /// 自研产品行模型 (`products`)
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct Product {
@@ -135,13 +182,15 @@ pub struct Product {
     pub privacy_policy_md: String,
     pub privacy_policy_updated_at: Option<DateTime<Utc>>,
     pub ms_store_url: String,
+    pub site_enabled: bool,
+    pub site_config: Json<ProductSiteConfig>,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-/// 后台产品列表项（带版本数量与启用定价档位数）
+/// 后台产品列表项（带版本数量、启用定价档位数与文档数）
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct AdminProductItem {
     pub id: Uuid,
@@ -161,12 +210,65 @@ pub struct AdminProductItem {
     pub privacy_policy_md: String,
     pub privacy_policy_updated_at: Option<DateTime<Utc>>,
     pub ms_store_url: String,
+    pub site_enabled: bool,
+    pub site_config: Json<ProductSiteConfig>,
     pub sort_order: i32,
     pub is_published: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub release_count: i64,
     pub pricing_plan_count: i64,
+    pub doc_count: i64,
+}
+
+/// 产品文档完整行模型 (`product_docs`)
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct ProductDoc {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub slug: String,
+    pub category: String,
+    pub title: String,
+    pub summary: String,
+    pub content_md: String,
+    pub sort_order: i32,
+    pub is_published: bool,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// 产品文档公开目录摘要（供文档侧边栏快速渲染，不含大体积正文）
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct ProductDocSummary {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub slug: String,
+    pub category: String,
+    pub title: String,
+    pub summary: String,
+    pub sort_order: i32,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// 新增 / 更新产品文档请求
+#[derive(Debug, Deserialize)]
+pub struct UpsertProductDocRequest {
+    pub slug: String,
+    #[serde(default = "default_doc_category")]
+    pub category: String,
+    pub title: String,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub content_md: String,
+    #[serde(default = "default_sort_order")]
+    pub sort_order: i32,
+    #[serde(default)]
+    pub is_published: bool,
+}
+
+fn default_doc_category() -> String {
+    "使用说明".to_string()
 }
 
 /// 版本更新日志行模型 (`releases`)
@@ -291,6 +393,10 @@ pub struct UpsertProductRequest {
     pub privacy_policy_md: String,
     #[serde(default)]
     pub ms_store_url: String,
+    #[serde(default)]
+    pub site_enabled: bool,
+    #[serde(default)]
+    pub site_config: Option<ProductSiteConfig>,
     #[serde(default = "default_sort_order")]
     pub sort_order: i32,
     #[serde(default)]
@@ -484,6 +590,22 @@ pub fn validate_home_config(cfg: &HomeDisplayConfig) -> AppResult<()> {
     Ok(())
 }
 
+/// 校验独立产品官网配置（主题强调色合法性与特性/FAQ 条数上限）
+pub fn validate_site_config(cfg: &ProductSiteConfig) -> AppResult<()> {
+    crate::validation::validate_hex_color(&cfg.accent_color)?;
+    if cfg.features.len() > 24 {
+        return Err(AppError::BadRequest(
+            "独立官网核心特性最多配置 24 条".to_string(),
+        ));
+    }
+    if cfg.faqs.len() > 30 {
+        return Err(AppError::BadRequest(
+            "独立官网常见问题最多配置 30 条".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 /// 当随笔未手填 slug 时，自动生成 `note-YYYYMMDD-xxxxxx`
 pub fn generate_note_slug() -> String {
     let date = Utc::now().format("%Y%m%d");
@@ -616,5 +738,21 @@ mod tests {
         let mut dup_ids = valid;
         dup_ids.featured_product_ids = vec![id1, id1];
         assert!(validate_home_config(&dup_ids).is_err());
+    }
+
+    #[test]
+    fn product_site_config_defaults_and_validation_work() {
+        let parsed: ProductSiteConfig = serde_json::from_str("{}").expect("空 JSON 应反序列化成功");
+        assert!(parsed.accent_color.is_empty());
+        assert!(parsed.features.is_empty());
+        assert!(validate_site_config(&parsed).is_ok());
+
+        let mut bad_color = parsed.clone();
+        bad_color.accent_color = "javascript:alert(1)".to_string();
+        assert!(validate_site_config(&bad_color).is_err());
+
+        let mut valid_color = parsed;
+        valid_color.accent_color = "#2563eb".to_string();
+        assert!(validate_site_config(&valid_color).is_ok());
     }
 }

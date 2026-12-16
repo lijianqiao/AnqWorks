@@ -101,6 +101,14 @@ async fn main() {
             "/api/v1/products/{slug}",
             get(handlers::public::get_product_detail),
         )
+        .route(
+            "/api/v1/products/{slug}/docs",
+            get(handlers::public::list_product_docs),
+        )
+        .route(
+            "/api/v1/products/{slug}/docs/{doc_slug}",
+            get(handlers::public::get_product_doc_detail),
+        )
         .route("/api/v1/posts", get(handlers::public::list_posts))
         .route(
             "/api/v1/posts/{slug}",
@@ -147,6 +155,14 @@ async fn main() {
             "/api/v1/admin/products/{id}/pricing",
             get(handlers::admin_products::get_product_pricing)
                 .put(handlers::admin_products::update_product_pricing),
+        )
+        .route(
+            "/api/v1/admin/products/{id}/docs",
+            get(handlers::admin_docs::list_docs).post(handlers::admin_docs::create_doc),
+        )
+        .route(
+            "/api/v1/admin/products/{id}/docs/{doc_id}",
+            put(handlers::admin_docs::update_doc).delete(handlers::admin_docs::delete_doc),
         )
         .route(
             "/api/v1/admin/posts",

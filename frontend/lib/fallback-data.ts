@@ -4,6 +4,7 @@
 import type { Post, Product, ProductDetail, SiteProfile } from "./types"
 import { DEFAULT_PAYMENT_METHODS } from "./pricing"
 import { DEFAULT_HOME_CONFIG } from "./home-config"
+import { DEFAULT_PRODUCT_SITE_CONFIG } from "./product-site"
 
 export const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
@@ -43,6 +44,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     privacy_policy_md: "",
     privacy_policy_updated_at: null,
     ms_store_url: "",
+    site_enabled: false,
+    site_config: DEFAULT_PRODUCT_SITE_CONFIG,
     sort_order: 10,
     is_published: true,
     created_at: "2026-12-04T00:00:00Z",
@@ -68,6 +71,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     privacy_policy_md: "",
     privacy_policy_updated_at: null,
     ms_store_url: "",
+    site_enabled: false,
+    site_config: DEFAULT_PRODUCT_SITE_CONFIG,
     sort_order: 20,
     is_published: true,
     created_at: "2026-11-11T00:00:00Z",
@@ -93,6 +98,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     privacy_policy_md: "",
     privacy_policy_updated_at: null,
     ms_store_url: "",
+    site_enabled: false,
+    site_config: DEFAULT_PRODUCT_SITE_CONFIG,
     sort_order: 30,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",
@@ -118,6 +125,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     privacy_policy_md: "",
     privacy_policy_updated_at: null,
     ms_store_url: "",
+    site_enabled: false,
+    site_config: DEFAULT_PRODUCT_SITE_CONFIG,
     sort_order: 40,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",
@@ -143,6 +152,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     privacy_policy_md: "",
     privacy_policy_updated_at: null,
     ms_store_url: "",
+    site_enabled: false,
+    site_config: DEFAULT_PRODUCT_SITE_CONFIG,
     sort_order: 50,
     is_published: true,
     created_at: "2026-12-01T00:00:00Z",

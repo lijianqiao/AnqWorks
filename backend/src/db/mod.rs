@@ -5,6 +5,7 @@
 //! 2. 所有 SQL 查询集中放在 `profile`、`products`、`posts` 子模块中，统一采用
 //!    `sqlx::query_as` 运行时查询，避免编译期强绑定在线数据库。
 
+pub mod docs;
 pub mod posts;
 pub mod products;
 pub mod profile;

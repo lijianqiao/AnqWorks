@@ -118,3 +118,33 @@ pub async fn get_post_detail(
     state.cache.set(key, val.clone()).await;
     Ok(Json(val))
 }
+
+/// `GET /api/v1/products/{slug}/docs`
+pub async fn list_product_docs(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> AppResult<Json<Value>> {
+    let key = format!("public:product_docs:{slug}");
+    if let Some(hit) = state.cache.get(&key).await {
+        return Ok(Json(hit));
+    }
+    let docs = db::docs::list_public_docs_by_product_slug(&state.pool, &slug).await?;
+    let val = to_value(&docs).map_err(|e| AppError::Internal(e.to_string()))?;
+    state.cache.set(key, val.clone()).await;
+    Ok(Json(val))
+}
+
+/// `GET /api/v1/products/{slug}/docs/{doc_slug}`
+pub async fn get_product_doc_detail(
+    State(state): State<AppState>,
+    Path((slug, doc_slug)): Path<(String, String)>,
+) -> AppResult<Json<Value>> {
+    let key = format!("public:product_doc:{slug}:{doc_slug}");
+    if let Some(hit) = state.cache.get(&key).await {
+        return Ok(Json(hit));
+    }
+    let doc = db::docs::get_public_doc_by_slug(&state.pool, &slug, &doc_slug).await?;
+    let val = to_value(&doc).map_err(|e| AppError::Internal(e.to_string()))?;
+    state.cache.set(key, val.clone()).await;
+    Ok(Json(val))
+}
