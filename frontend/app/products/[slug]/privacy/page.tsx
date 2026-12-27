@@ -48,9 +48,13 @@ export async function generateMetadata({
   return {
     title: `${product.name} 隐私策略`,
     description: `${product.name} 隐私策略与用户数据保护说明。`,
+    alternates: {
+      canonical: `/products/${product.slug}/privacy`,
+    },
     openGraph: {
       title: `${product.name} 隐私策略 · AnqWorks`,
       description: `${product.name} 隐私策略与用户数据保护说明。`,
+      url: `/products/${product.slug}/privacy`,
       type: "article",
     },
   }

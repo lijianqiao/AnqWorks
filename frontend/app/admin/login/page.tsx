@@ -1,11 +1,16 @@
 /**
  * 单人管理后台登录页（/admin/login，同步 DESIGN.md v2.0.0 暖奶油 × 暖炭黑 × 陶土珊瑚红视觉）
  */
+import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandLogo } from "@/components/layout/brand-logo"
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "管理员登录",
+  robots: {
+    index: false,
+    follow: false,
+  },
 }
 
 export default function AdminLoginPage() {

@@ -46,9 +46,13 @@ export async function generateMetadata({
   return {
     title: post.title,
     description: post.summary || post.content_md.slice(0, 140),
+    alternates: {
+      canonical: `/posts/${post.slug}`,
+    },
     openGraph: {
       title: `${post.title} · AnqWorks`,
       description: post.summary || post.content_md.slice(0, 140),
+      url: `/posts/${post.slug}`,
       type: "article",
     },
   }

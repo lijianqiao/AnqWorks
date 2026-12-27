@@ -49,9 +49,13 @@ export async function generateMetadata({
   return {
     title: `${product.name} ${product.latest_version || ""}`.trim(),
     description: product.summary,
+    alternates: {
+      canonical: `/products/${product.slug}`,
+    },
     openGraph: {
       title: `${product.name} · AnqWorks`,
       description: product.summary,
+      url: `/products/${product.slug}`,
       type: "article",
     },
   }

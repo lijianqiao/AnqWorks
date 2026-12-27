@@ -6,6 +6,7 @@
  * - 任一请求失败（例如离线构建期）时自动使用 `fallback-data.ts` 兜底，保证首屏完整渲染；
  * - 设置 `dynamic = "force-dynamic"` 确保单人后台更新后刷新前台立即可见最新内容。
  */
+import type { Metadata } from "next"
 import {
   fetchPublicPosts,
   fetchPublicProducts,
@@ -19,6 +20,12 @@ import {
 import { HomeClient } from "@/components/home/home-client"
 
 export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+}
 
 export default async function HomePage() {
   const [profileRes, productsRes, postsRes] = await Promise.allSettled([

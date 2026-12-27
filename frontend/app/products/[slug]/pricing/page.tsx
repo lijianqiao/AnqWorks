@@ -46,9 +46,13 @@ export async function generateMetadata({
   return {
     title: `${product.name} 定价方案`,
     description: `${product.name} 订阅与买断定价方案：${product.summary}`,
+    alternates: {
+      canonical: `/products/${product.slug}/pricing`,
+    },
     openGraph: {
       title: `${product.name} 定价方案 · AnqWorks`,
       description: product.summary,
+      url: `/products/${product.slug}/pricing`,
       type: "website",
     },
   }

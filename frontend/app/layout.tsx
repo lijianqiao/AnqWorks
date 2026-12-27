@@ -46,6 +46,7 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://anqworks.cc"),
   title: {
     default: "AnqWorks — 克制、轻快的原生桌面工具与个人作品集",
     template: "%s · AnqWorks",
@@ -56,6 +57,7 @@ export const metadata: Metadata = {
     title: "AnqWorks — 克制、轻快的原生桌面工具与个人作品集",
     description:
       "用 Rust、Python 与现代 Web 构建低内存、零冗余的原生桌面效率工具，全部发行版直链 GitHub Releases。",
+    url: "https://anqworks.cc",
     type: "website",
     locale: "zh_CN",
   },
