@@ -146,6 +146,54 @@ pub struct ProductSiteFaq {
     pub answer: String,
 }
 
+/// 独立产品官网多图/演示视频展示项
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteMediaItem {
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub poster_url: String,
+    #[serde(default)]
+    pub caption: String,
+}
+
+/// 独立产品官网「工作原理 / 使用流程」步骤项
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteStep {
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+/// 独立产品官网「传统方式 vs 本产品」单行对比项
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteComparisonRow {
+    #[serde(default)]
+    pub topic: String,
+    #[serde(default)]
+    pub baseline: String,
+    #[serde(default)]
+    pub product: String,
+}
+
+/// 独立产品官网对比区块配置
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProductSiteComparison {
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub baseline_label: String,
+    #[serde(default)]
+    pub product_label: String,
+    #[serde(default)]
+    pub rows: Vec<ProductSiteComparisonRow>,
+}
+
 /// 允许的 10 套独立官网风格白名单（留空字符串代表回退 classic 现有样式）
 pub const SITE_THEME_IDS: [&str; 10] = [
     "stage", "slant", "notes", "round", "full", "slate", "cmd", "vinyl", "ink", "mesh",
@@ -169,15 +217,29 @@ pub struct ProductSiteConfig {
     #[serde(default)]
     pub hero_image_url: String,
     #[serde(default)]
+    pub media_items: Vec<ProductSiteMediaItem>,
+    #[serde(default)]
     pub stats: Vec<ProductSiteStat>,
     #[serde(default)]
     pub primary_cta_label: String,
     #[serde(default)]
     pub primary_cta_url: String,
     #[serde(default)]
+    pub secondary_cta_label: String,
+    #[serde(default)]
+    pub secondary_cta_url: String,
+    #[serde(default)]
+    pub install_command: String,
+    #[serde(default)]
+    pub install_hint: String,
+    #[serde(default)]
     pub cta_title: String,
     #[serde(default)]
     pub features: Vec<ProductSiteFeature>,
+    #[serde(default)]
+    pub workflow_steps: Vec<ProductSiteStep>,
+    #[serde(default)]
+    pub comparison: ProductSiteComparison,
     #[serde(default)]
     pub faqs: Vec<ProductSiteFaq>,
     #[serde(default)]
@@ -616,13 +678,39 @@ pub fn validate_home_config(cfg: &HomeDisplayConfig) -> AppResult<()> {
     Ok(())
 }
 
-/// 校验独立产品官网配置（风格白名单、强调色、主按钮、亮点数字与特性/FAQ 条数上限）
+/// 校验独立产品官网配置（风格白名单、强调色、主次按钮、媒体画廊、流程/对比与特性/FAQ 上限）
 pub fn validate_site_config(cfg: &ProductSiteConfig) -> AppResult<()> {
     let theme = cfg.theme.trim();
     if !theme.is_empty() && !SITE_THEME_IDS.contains(&theme) {
         return Err(AppError::BadRequest("未知的官网风格".to_string()));
     }
     crate::validation::validate_hex_color(&cfg.accent_color)?;
+    if cfg.media_items.len() > 8 {
+        return Err(AppError::BadRequest(
+            "多图/视频展示最多配置 8 项".to_string(),
+        ));
+    }
+    for item in &cfg.media_items {
+        let kind = item.kind.trim();
+        if !matches!(kind, "" | "image" | "video") {
+            return Err(AppError::BadRequest(
+                "媒体展示类型仅允许 image 或 video".to_string(),
+            ));
+        }
+        for (field, raw_url) in [
+            ("媒体链接", &item.url),
+            ("视频封面图链接", &item.poster_url),
+        ] {
+            let u = raw_url.trim();
+            if !u.is_empty()
+                && !(u.starts_with("https://") || u.starts_with("http://") || u.starts_with('/'))
+            {
+                return Err(AppError::BadRequest(format!(
+                    "{field}需以 https://、http:// 或 / 开头"
+                )));
+            }
+        }
+    }
     if cfg.stats.len() > 3 {
         return Err(AppError::BadRequest("亮点数字最多 3 组".to_string()));
     }
@@ -637,10 +725,33 @@ pub fn validate_site_config(cfg: &ProductSiteConfig) -> AppResult<()> {
             "主按钮链接需以 https:// 或 ms-windows-store:// 开头".to_string(),
         ));
     }
+    if cfg.secondary_cta_label.trim().chars().count() > 16 {
+        return Err(AppError::BadRequest("次按钮文字最多 16 个字".to_string()));
+    }
+    let secondary_url = cfg.secondary_cta_url.trim();
+    if !secondary_url.is_empty()
+        && !(secondary_url.starts_with("https://")
+            || secondary_url.starts_with("ms-windows-store://"))
+    {
+        return Err(AppError::BadRequest(
+            "次按钮链接需以 https:// 或 ms-windows-store:// 开头".to_string(),
+        ));
+    }
+    if cfg.install_command.trim().chars().count() > 200 {
+        return Err(AppError::BadRequest("安装命令最多 200 个字符".to_string()));
+    }
     if cfg.features.len() > 24 {
         return Err(AppError::BadRequest(
             "独立官网核心特性最多配置 24 条".to_string(),
         ));
+    }
+    if cfg.workflow_steps.len() > 4 {
+        return Err(AppError::BadRequest(
+            "工作原理步骤最多配置 4 步".to_string(),
+        ));
+    }
+    if cfg.comparison.rows.len() > 8 {
+        return Err(AppError::BadRequest("方案对比最多配置 8 行".to_string()));
     }
     if cfg.faqs.len() > 30 {
         return Err(AppError::BadRequest(
@@ -821,15 +932,63 @@ mod tests {
         long_cta_label.primary_cta_label = "一二三四五六七八九十一二三四五六七".to_string();
         assert!(validate_site_config(&long_cta_label).is_err());
 
+        let mut bad_media_kind = parsed.clone();
+        bad_media_kind.media_items = vec![ProductSiteMediaItem {
+            kind: "flash".to_string(),
+            url: "https://example.com/a.swf".to_string(),
+            ..ProductSiteMediaItem::default()
+        }];
+        assert!(validate_site_config(&bad_media_kind).is_err());
+
+        let mut bad_media_url = parsed.clone();
+        bad_media_url.media_items = vec![ProductSiteMediaItem {
+            kind: "image".to_string(),
+            url: "javascript:alert(1)".to_string(),
+            ..ProductSiteMediaItem::default()
+        }];
+        assert!(validate_site_config(&bad_media_url).is_err());
+
+        let mut bad_secondary_url = parsed.clone();
+        bad_secondary_url.secondary_cta_url = "ftp://example.com/pkg".to_string();
+        assert!(validate_site_config(&bad_secondary_url).is_err());
+
+        let mut too_many_steps = parsed.clone();
+        too_many_steps.workflow_steps = vec![ProductSiteStep::default(); 5];
+        assert!(validate_site_config(&too_many_steps).is_err());
+
+        let mut too_many_cmp = parsed.clone();
+        too_many_cmp.comparison.rows = vec![ProductSiteComparisonRow::default(); 9];
+        assert!(validate_site_config(&too_many_cmp).is_err());
+
         let valid_full = ProductSiteConfig {
             theme: "mesh".to_string(),
             accent_color: "#2563eb".to_string(),
+            media_items: vec![
+                ProductSiteMediaItem {
+                    kind: "image".to_string(),
+                    label: "空间分析".to_string(),
+                    url: "https://example.com/space.webp".to_string(),
+                    poster_url: String::new(),
+                    caption: "逐层定位大文件".to_string(),
+                },
+                ProductSiteMediaItem {
+                    kind: "video".to_string(),
+                    label: "10秒演示".to_string(),
+                    url: "https://example.com/demo.mp4".to_string(),
+                    poster_url: "https://example.com/poster.webp".to_string(),
+                    caption: "静音循环预览".to_string(),
+                },
+            ],
             stats: vec![ProductSiteStat {
                 value: "7 天".to_string(),
                 label: "删错文件可找回".to_string(),
             }],
             primary_cta_label: "立即获取".to_string(),
             primary_cta_url: "ms-windows-store://pdp/?productid=12345".to_string(),
+            secondary_cta_label: "GitHub 下载".to_string(),
+            secondary_cta_url: "https://github.com/lijianqiao/ZephBar/releases".to_string(),
+            install_command: "winget install lijianqiao.ZephBar".to_string(),
+            install_hint: "Windows 10/11 x64 · ~2.5 MB".to_string(),
             cta_title: "把 C 盘空间安全地要回来".to_string(),
             features: vec![ProductSiteFeature {
                 badge: "空间".to_string(),
@@ -837,6 +996,20 @@ mod tests {
                 description: "按目录逐层定位大文件".to_string(),
                 image_url: "https://example.com/feat.png".to_string(),
             }],
+            workflow_steps: vec![ProductSiteStep {
+                title: "扫描目录".to_string(),
+                description: "秒级定位占用最多的文件夹".to_string(),
+            }],
+            comparison: ProductSiteComparison {
+                title: "为什么选择轻盘".to_string(),
+                baseline_label: "传统清理工具".to_string(),
+                product_label: "轻盘".to_string(),
+                rows: vec![ProductSiteComparisonRow {
+                    topic: "误删保护".to_string(),
+                    baseline: "直接永久删除".to_string(),
+                    product: "7 天隔离区随时还原".to_string(),
+                }],
+            },
             ..parsed
         };
         assert!(validate_site_config(&valid_full).is_ok());

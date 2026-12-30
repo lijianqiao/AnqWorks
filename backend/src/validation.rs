@@ -4,8 +4,8 @@
 //! 1. `validate_slug`：约束产品和文章 URL slug 仅允许小写字母、数字和单连字符，
 //!    防止路径穿越或奇怪 URL；
 //! 2. `validate_github_repo`：校验 `owner/repo` 格式，供一键同步 GitHub Releases 使用；
-//! 3. `validate_upload`：强制白名单扩展名（图片与 `.glb`）及体积上限（图片 ≤ 5MB，
-//!    `.glb` ≤ 3MB），避免恶意脚本上传或撑爆 Supabase 免费 1GB 桶。
+//! 3. `validate_upload`：强制白名单扩展名（图片、演示视频与 `.glb`）及体积上限（图片 ≤ 5MB，
+//!    `.glb` ≤ 3MB，演示视频 `.mp4`/`.webm` ≤ 15MB），避免恶意脚本上传或撑爆 Supabase 免费 1GB 桶。
 
 use crate::error::{AppError, AppResult};
 
@@ -13,6 +13,8 @@ use crate::error::{AppError, AppResult};
 pub const MAX_IMAGE_BYTES: usize = 5 * 1024 * 1024;
 /// 3D .glb 模型最大 3 MB（对齐前端 Draco 压缩规范）
 pub const MAX_GLB_BYTES: usize = 3 * 1024 * 1024;
+/// 产品演示短视频（.mp4 / .webm）最大 15 MB
+pub const MAX_VIDEO_BYTES: usize = 15 * 1024 * 1024;
 
 /// 通过校验的上传文件元数据
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,9 +150,11 @@ pub fn validate_upload(
         "avif" => ("avif", "image/avif", MAX_IMAGE_BYTES, "posts"),
         "gif" => ("gif", "image/gif", MAX_IMAGE_BYTES, "posts"),
         "glb" => ("glb", "model/gltf-binary", MAX_GLB_BYTES, "models"),
+        "mp4" => ("mp4", "video/mp4", MAX_VIDEO_BYTES, "sites"),
+        "webm" => ("webm", "video/webm", MAX_VIDEO_BYTES, "sites"),
         _ => {
             return Err(AppError::BadRequest(
-                "仅支持 png/jpg/webp/avif/gif 图片或 glb 3D 模型".to_string(),
+                "仅支持 png/jpg/webp/avif/gif 图片、mp4/webm 演示视频或 glb 3D 模型".to_string(),
             ));
         }
     };
@@ -221,8 +225,19 @@ mod tests {
         assert_eq!(glb.extension, "glb");
         assert_eq!(glb.folder, "models");
 
+        let mp4 = validate_upload("demo.MP4", MAX_VIDEO_BYTES, Some("sites"))
+            .expect("15MB 视频边界应通过");
+        assert_eq!(mp4.extension, "mp4");
+        assert_eq!(mp4.content_type, "video/mp4");
+        assert_eq!(mp4.folder, "sites");
+
+        let webm = validate_upload("preview.webm", 1024 * 1024, None).expect("webm 应通过");
+        assert_eq!(webm.content_type, "video/webm");
+        assert_eq!(webm.folder, "sites");
+
         assert!(validate_upload("huge.png", MAX_IMAGE_BYTES + 1, None).is_err());
         assert!(validate_upload("huge.glb", MAX_GLB_BYTES + 1, None).is_err());
+        assert!(validate_upload("huge.mp4", MAX_VIDEO_BYTES + 1, Some("sites")).is_err());
         assert!(validate_upload("empty.png", 0, None).is_err());
     }
 

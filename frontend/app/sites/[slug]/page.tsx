@@ -13,6 +13,7 @@
 
 import { notFound } from "next/navigation"
 import {
+  buildProductSiteJsonLd,
   normalizeProductSiteConfig,
   pickPreviewPlans,
 } from "@/lib/product-site"
@@ -28,6 +29,8 @@ import { SiteHero } from "@/components/product-site/modules/site-hero"
 import { SiteVisual } from "@/components/product-site/modules/site-visual"
 import { SiteStats } from "@/components/product-site/modules/site-stats"
 import { SiteFeatures } from "@/components/product-site/modules/site-features"
+import { SiteWorkflow } from "@/components/product-site/modules/site-workflow"
+import { SiteComparison } from "@/components/product-site/modules/site-comparison"
 import { SiteAbout } from "@/components/product-site/modules/site-about"
 import { SitePricingPreview } from "@/components/product-site/modules/site-pricing-preview"
 import { SiteReleaseTeaser } from "@/components/product-site/modules/site-release-teaser"
@@ -59,6 +62,16 @@ export default async function ProductSiteHomePage({
     !ctx.isSubdomain && ctx.previewTheme
       ? `?preview_theme=${ctx.previewTheme}`
       : ""
+  const jsonLdScript = JSON.stringify(
+    buildProductSiteJsonLd(product, siteConfig, ctx.canonicalOrigin)
+  ).replace(/</g, "\\u003c")
+
+  const jsonLdNode = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: jsonLdScript }}
+    />
+  )
 
   function renderModule(id: SiteModuleId) {
     if (!product) return null
@@ -99,6 +112,23 @@ export default async function ProductSiteHomePage({
             basePath={ctx.basePath}
             previewQuery={previewQuery}
             docCount={docs.length}
+          />
+        )
+      case "workflow":
+        return (
+          <SiteWorkflow
+            key="workflow"
+            siteConfig={siteConfig}
+            theme={theme}
+          />
+        )
+      case "comparison":
+        return (
+          <SiteComparison
+            key="comparison"
+            product={product}
+            siteConfig={siteConfig}
+            theme={theme}
           />
         )
       case "about":
@@ -156,17 +186,24 @@ export default async function ProductSiteHomePage({
     }
   }
 
-  // 圆角 round：下半页采用左信息流（数字/FAQ/日志）+ 右固定价格卡（无定价时自动整宽）
+  // 圆角 round：下半页采用左信息流（数字/流程/对比/FAQ/日志）+ 右固定价格卡（无定价时自动整宽）
   if (theme === "round") {
     const hasPricingCard =
       product.pricing_enabled && pickPreviewPlans(product).length > 0
     const hasLowerLeft =
       siteConfig.stats.some((s) => s.value.trim() || s.label.trim()) ||
+      siteConfig.workflow_steps.some(
+        (s) => s.title.trim() || s.description.trim()
+      ) ||
+      siteConfig.comparison.rows.some(
+        (r) => r.topic.trim() && (r.baseline.trim() || r.product.trim())
+      ) ||
       siteConfig.faqs.some((f) => f.question.trim() && f.answer.trim()) ||
       product.releases.length > 0
 
     return (
       <SiteRevealScope>
+        {jsonLdNode}
         <main className="pb-16">
           {renderModule("hero")}
           {renderModule("visual")}
@@ -182,6 +219,8 @@ export default async function ProductSiteHomePage({
               >
                 <div className={hasPricingCard ? "lg:col-span-7" : ""}>
                   {renderModule("stats")}
+                  {renderModule("workflow")}
+                  {renderModule("comparison")}
                   {renderModule("faq")}
                   {renderModule("changelog")}
                 </div>
@@ -200,6 +239,7 @@ export default async function ProductSiteHomePage({
   if (theme === "mesh") {
     return (
       <SiteRevealScope>
+        {jsonLdNode}
         <main className="site-wrap">
           <div className="border-x border-site-line">
             {layout.order.map((id) => renderModule(id))}
@@ -215,6 +255,7 @@ export default async function ProductSiteHomePage({
       product.pricing_enabled && pickPreviewPlans(product).length > 0
     return (
       <SiteRevealScope>
+        {jsonLdNode}
         <main>
           {layout.order.map((id) => renderModule(id))}
           {!hasPricing && renderModule("cta")}
@@ -225,6 +266,7 @@ export default async function ProductSiteHomePage({
 
   return (
     <SiteRevealScope>
+      {jsonLdNode}
       <main>{layout.order.map((id) => renderModule(id))}</main>
     </SiteRevealScope>
   )

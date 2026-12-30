@@ -75,6 +75,14 @@ export async function generateMetadata({
       template: `%s · ${shortName}`,
     },
     description: siteCfg.hero_subtitle || product.summary,
+    ...(siteCfg.logo_url
+      ? {
+          icons: {
+            icon: siteCfg.logo_url,
+            apple: siteCfg.logo_url,
+          },
+        }
+      : {}),
     alternates: {
       canonical: ctx.canonicalOrigin,
     },

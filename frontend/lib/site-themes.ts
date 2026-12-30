@@ -62,6 +62,8 @@ export type SiteModuleId =
   | "visual"
   | "stats"
   | "features"
+  | "workflow"
+  | "comparison"
   | "about"
   | "pricing"
   | "changelog"
@@ -127,17 +129,31 @@ export interface SiteLayout {
  * - about（整段 description_md）只有 classic 保留，10 套新风格首页不再铺长文。
  */
 export const SITE_LAYOUTS: Record<SiteThemeKey, SiteLayout> = {
-  classic: { order: ["hero", "features", "about", "changelog", "faq", "cta"], hero: "classic", features: "classic-grid", pricing: "none", faq: "classic" },
-  stage: { order: ["hero", "visual", "stats", "features", "pricing", "changelog", "faq", "cta"], hero: "centered", features: "tiles-2x2", pricing: "cards-2", faq: "accordion-center" },
-  slant: { order: ["hero", "visual", "features", "pricing", "changelog", "faq", "cta"], hero: "split-stats", features: "columns-4", pricing: "compare-table", faq: "columns-3" },
-  notes: { order: ["hero", "stats", "features", "pricing", "changelog", "faq", "cta"], hero: "split-image", features: "icon-cards-2x2", pricing: "cards-2", faq: "soft-bars" },
-  round: { order: ["hero", "visual", "features", "pricing", "changelog", "stats", "faq"], hero: "compact-pillbar", features: "square-cards-4", pricing: "sticky-card", faq: "accordion-left" },
-  full: { order: ["hero", "features", "pricing", "changelog", "faq"], hero: "screen", features: "screens", pricing: "screen-duo", faq: "accordion-center" },
-  slate: { order: ["hero", "visual", "stats", "features", "pricing", "changelog", "faq", "cta"], hero: "left", features: "bento", pricing: "cards-2", faq: "grid-2" },
-  cmd: { order: ["hero", "features", "stats", "visual", "pricing", "changelog", "faq", "cta"], hero: "centered", features: "palette", pricing: "cards-2", faq: "accordion-center" },
-  vinyl: { order: ["hero", "visual", "features", "stats", "pricing", "changelog", "faq", "cta"], hero: "album", features: "shelf", pricing: "tracklist", faq: "accordion-left" },
-  ink: { order: ["hero", "visual", "stats", "features", "pricing", "changelog", "faq", "cta"], hero: "centered-serif", features: "serif-blocks", pricing: "one-liner", faq: "accordion-left" },
-  mesh: { order: ["hero", "visual", "stats", "features", "pricing", "changelog", "faq", "cta"], hero: "grid-backdrop", features: "cells-2x2", pricing: "cells-2", faq: "cell-split" },
+  classic: { order: ["hero", "features", "workflow", "comparison", "about", "changelog", "faq", "cta"], hero: "classic", features: "classic-grid", pricing: "none", faq: "classic" },
+  stage: { order: ["hero", "visual", "stats", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "centered", features: "tiles-2x2", pricing: "cards-2", faq: "accordion-center" },
+  slant: { order: ["hero", "visual", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "split-stats", features: "columns-4", pricing: "compare-table", faq: "columns-3" },
+  notes: { order: ["hero", "stats", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "split-image", features: "icon-cards-2x2", pricing: "cards-2", faq: "soft-bars" },
+  round: { order: ["hero", "visual", "features", "workflow", "comparison", "pricing", "changelog", "stats", "faq"], hero: "compact-pillbar", features: "square-cards-4", pricing: "sticky-card", faq: "accordion-left" },
+  full: { order: ["hero", "features", "workflow", "comparison", "pricing", "changelog", "faq"], hero: "screen", features: "screens", pricing: "screen-duo", faq: "accordion-center" },
+  slate: { order: ["hero", "visual", "stats", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "left", features: "bento", pricing: "cards-2", faq: "grid-2" },
+  cmd: { order: ["hero", "features", "stats", "visual", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "centered", features: "palette", pricing: "cards-2", faq: "accordion-center" },
+  vinyl: { order: ["hero", "visual", "features", "workflow", "comparison", "stats", "pricing", "changelog", "faq", "cta"], hero: "album", features: "shelf", pricing: "tracklist", faq: "accordion-left" },
+  ink: { order: ["hero", "visual", "stats", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "centered-serif", features: "serif-blocks", pricing: "one-liner", faq: "accordion-left" },
+  mesh: { order: ["hero", "visual", "stats", "features", "workflow", "comparison", "pricing", "changelog", "faq", "cta"], hero: "grid-backdrop", features: "cells-2x2", pricing: "cells-2", faq: "cell-split" },
+}
+
+/** 返回指定风格首页最多渲染的核心特性条数（`null` 表示不截断，全部展示） */
+export function getThemeFeatureLimit(theme: SiteThemeKey): number | null {
+  switch (theme) {
+    case "classic":
+      return null
+    case "full":
+      return 3
+    case "cmd":
+      return 6
+    default:
+      return 4
+  }
 }
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/

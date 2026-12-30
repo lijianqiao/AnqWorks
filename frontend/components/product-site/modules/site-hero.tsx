@@ -23,9 +23,12 @@ import {
   getSiteLink,
   pickPreviewPlans,
   resolvePrimaryCta,
+  resolveVisualMediaItems,
 } from "@/lib/product-site"
 import { formatPlanDisplayPrice } from "@/lib/pricing"
 import { MicrosoftStoreIcon } from "@/components/ui/microsoft-store-icon"
+import { MediaShowcase } from "@/components/product-site/media-showcase"
+import { InstallCommandBar } from "@/components/product-site/install-command-bar"
 
 export interface SiteHeroProps {
   product: ProductDetail
@@ -57,7 +60,15 @@ export function SiteHero({
   const heroSubtitle = siteConfig.hero_subtitle || product.summary
   const heroBadge = siteConfig.hero_badge || product.status.toUpperCase()
   const heroImage = siteConfig.hero_image_url || product.cover_url
+  const visualMedia = resolveVisualMediaItems(product, siteConfig)
+  const hasVisualMedia = visualMedia.length > 0
   const primaryCta = resolvePrimaryCta(product, siteConfig, shortName)
+  const secondaryCta = siteConfig.secondary_cta_url
+    ? {
+        href: siteConfig.secondary_cta_url,
+        label: siteConfig.secondary_cta_label || "其它下载",
+      }
+    : null
   const platformsLine = formatPlatformsLine(product.platforms)
   const metaText = [product.latest_version, platformsLine]
     .filter(Boolean)
@@ -132,6 +143,17 @@ export function SiteHero({
                   <span aria-hidden="true">↗</span>
                 </a>
               )}
+              {secondaryCta && (
+                <a
+                  href={secondaryCta.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="press-btn h-11 px-5 rounded-site-button border border-site-line bg-site-bg hover:bg-site-surface text-site-ink inline-flex items-center gap-1.5 text-[14px] font-medium"
+                >
+                  <span>{secondaryCta.label}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
               {hasDocs && (
                 <Link
                   href={docsHref}
@@ -161,15 +183,20 @@ export function SiteHero({
                 </a>
               )}
             </div>
+
+            <InstallCommandBar
+              command={siteConfig.install_command}
+              hint={siteConfig.install_hint}
+              align="left"
+            />
           </div>
 
-          {heroImage && (
+          {hasVisualMedia && (
             <div className="rounded-site-card border border-site-line bg-site-surface p-2 sm:p-3 shadow-[0_18px_40px_-24px_rgba(20,20,19,0.22)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={heroImage}
-                alt={`${shortName} 界面预览`}
-                className="w-full h-auto max-h-[540px] object-contain rounded-[10px] border border-site-line/80 bg-site-bg mx-auto"
+              <MediaShowcase
+                items={visualMedia}
+                productName={shortName}
+                mediaClassName="w-full h-auto max-h-[540px] object-contain rounded-[10px] border border-site-line/80 bg-site-bg mx-auto"
               />
             </div>
           )}
@@ -182,7 +209,7 @@ export function SiteHero({
   if (variant === "split-stats") {
     return (
       <section
-        className={`slant-top pt-14 sm:pt-20 ${heroImage ? "pb-44 sm:pb-56" : "pb-28 sm:pb-36"}`}
+        className={`slant-top pt-14 sm:pt-20 ${hasVisualMedia ? "pb-44 sm:pb-56" : "pb-28 sm:pb-36"}`}
         data-long-title={isLongTitle ? "true" : undefined}
       >
         <div className="site-wrap">
@@ -218,6 +245,17 @@ export function SiteHero({
                     <span aria-hidden="true">→</span>
                   </a>
                 )}
+                {secondaryCta && (
+                  <a
+                    href={secondaryCta.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press-btn min-h-[44px] px-5 rounded-site-button border border-white/25 hover:bg-white/10 text-white inline-flex items-center gap-1.5 text-[14.5px] font-medium"
+                  >
+                    <span>{secondaryCta.label}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
                 {product.pricing_enabled ? (
                   <Link
                     href={pricingHref}
@@ -236,6 +274,12 @@ export function SiteHero({
                   </Link>
                 ) : null}
               </div>
+              <InstallCommandBar
+                command={siteConfig.install_command}
+                hint={siteConfig.install_hint}
+                align="left"
+                inverted
+              />
               {metaText && (
                 <p className="text-[13px] text-white/55 tabular-mono">
                   {metaText}
@@ -273,14 +317,14 @@ export function SiteHero({
         <div className="site-wrap">
           <div
             className={
-              heroImage
+              hasVisualMedia
                 ? "grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
                 : "max-w-3xl mx-auto text-center"
             }
           >
             <div
               className={
-                heroImage
+                hasVisualMedia
                   ? "lg:col-span-5 space-y-5"
                   : "space-y-5 flex flex-col items-center"
               }
@@ -294,7 +338,7 @@ export function SiteHero({
               </p>
               <div
                 className={`pt-2 flex flex-wrap items-center gap-3 ${
-                  heroImage ? "" : "justify-center"
+                  hasVisualMedia ? "" : "justify-center"
                 }`}
               >
                 {primaryCta && (
@@ -306,6 +350,17 @@ export function SiteHero({
                   >
                     {primaryCta.isStore && <MicrosoftStoreIcon size={16} />}
                     <span>{primaryCta.label}</span>
+                  </a>
+                )}
+                {secondaryCta && (
+                  <a
+                    href={secondaryCta.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="press-btn min-h-[44px] px-5 rounded-site-button border border-site-line bg-site-bg hover:bg-site-surface text-site-ink inline-flex items-center justify-center gap-1.5 text-[15px] font-medium shadow-xs w-full sm:w-auto"
+                  >
+                    <span>{secondaryCta.label}</span>
+                    <span aria-hidden="true">↗</span>
                   </a>
                 )}
                 {product.pricing_enabled ? (
@@ -324,6 +379,11 @@ export function SiteHero({
                   </Link>
                 ) : null}
               </div>
+              <InstallCommandBar
+                command={siteConfig.install_command}
+                hint={siteConfig.install_hint}
+                align={hasVisualMedia ? "left" : "center"}
+              />
               {metaText && (
                 <p className="text-[13px] text-site-muted tabular-mono">
                   {metaText}
@@ -331,14 +391,13 @@ export function SiteHero({
               )}
             </div>
 
-            {heroImage && (
+            {hasVisualMedia && (
               <div className="lg:col-span-7">
                 <div className="rounded-site-card border border-site-line bg-site-surface p-2.5 shadow-[0_4px_18px_rgba(0,0,0,0.05)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={heroImage}
-                    alt={`${shortName} 界面预览`}
-                    className="w-full h-auto max-h-[460px] object-contain rounded-[8px] bg-site-bg mx-auto"
+                  <MediaShowcase
+                    items={visualMedia}
+                    productName={shortName}
+                    mediaClassName="w-full h-auto max-h-[460px] object-contain rounded-[8px] bg-site-bg mx-auto"
                   />
                 </div>
               </div>
@@ -360,6 +419,12 @@ export function SiteHero({
         ? [{ label: "价格方案", value: pillPriceSummary }]
         : []),
     ]
+    const pillGridClass =
+      pillCols.length <= 1
+        ? "sm:grid-cols-1"
+        : pillCols.length === 2
+          ? "sm:grid-cols-2"
+          : "sm:grid-cols-3"
 
     return (
       <section
@@ -378,7 +443,7 @@ export function SiteHero({
             <div className="mt-7 max-w-[820px] mx-auto rounded-[20px] md:rounded-full border border-site-line bg-site-bg shadow-[0_3px_14px_rgba(0,0,0,0.08)] p-2.5 md:pl-4 flex flex-col md:flex-row md:items-center gap-2">
               {pillCols.length > 0 && (
                 <div
-                  className={`flex-1 grid grid-cols-1 sm:grid-cols-${Math.min(pillCols.length, 3)} md:divide-x divide-site-line text-left`}
+                  className={`flex-1 grid grid-cols-1 ${pillGridClass} md:divide-x divide-site-line text-left`}
                 >
                   {pillCols.map((col) => (
                     <div key={col.label} className="px-4 py-1.5">
@@ -405,6 +470,26 @@ export function SiteHero({
               )}
             </div>
           )}
+
+          {(secondaryCta || siteConfig.install_command || siteConfig.install_hint) && (
+            <div className="pt-2 flex flex-col items-center gap-3">
+              {secondaryCta && (
+                <a
+                  href={secondaryCta.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[14px] font-medium text-site-ink hover:underline"
+                >
+                  {secondaryCta.label} ↗
+                </a>
+              )}
+              <InstallCommandBar
+                command={siteConfig.install_command}
+                hint={siteConfig.install_hint}
+                align="center"
+              />
+            </div>
+          )}
         </div>
       </section>
     )
@@ -427,13 +512,14 @@ export function SiteHero({
         </div>
 
         <div className="site-wrap my-8 flex items-center justify-center flex-1">
-          {heroImage ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={heroImage}
-              alt={`${shortName} 界面预览`}
-              className="w-full max-w-[880px] max-h-[420px] object-contain rounded-site-card border border-site-line shadow-[0_24px_48px_-20px_rgba(0,0,0,0.18)] bg-site-bg"
-            />
+          {hasVisualMedia ? (
+            <div className="w-full max-w-[880px]">
+              <MediaShowcase
+                items={visualMedia}
+                productName={shortName}
+                mediaClassName="w-full max-w-[880px] max-h-[420px] object-contain rounded-site-card border border-site-line shadow-[0_24px_48px_-20px_rgba(0,0,0,0.18)] bg-site-bg mx-auto"
+              />
+            </div>
           ) : (
             <p className="text-[18px] leading-[1.7] text-site-muted max-w-xl">
               {heroSubtitle}
@@ -454,6 +540,17 @@ export function SiteHero({
                 <span>{primaryCta.label}</span>
               </a>
             )}
+            {secondaryCta && (
+              <a
+                href={secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn min-h-[44px] w-full sm:w-auto sm:min-w-[180px] px-6 rounded-site-button bg-white/80 hover:bg-white text-site-ink border border-site-line inline-flex items-center justify-center gap-1.5 text-[14px] font-medium"
+              >
+                <span>{secondaryCta.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.pricing_enabled ? (
               <Link
                 href={pricingHref}
@@ -470,6 +567,11 @@ export function SiteHero({
               </Link>
             ) : null}
           </div>
+          <InstallCommandBar
+            command={siteConfig.install_command}
+            hint={siteConfig.install_hint}
+            align="center"
+          />
           {metaText && (
             <p className="text-[12.5px] text-site-muted tabular-mono">
               {metaText}
@@ -510,6 +612,17 @@ export function SiteHero({
                 <span>{primaryCta.label}</span>
               </a>
             )}
+            {secondaryCta && (
+              <a
+                href={secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn min-h-[44px] px-5 rounded-site-button border border-site-line hover:bg-site-surface text-site-ink inline-flex items-center justify-center gap-1.5 text-[14px] font-medium w-full sm:w-auto"
+              >
+                <span>{secondaryCta.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.pricing_enabled ? (
               <Link
                 href={pricingHref}
@@ -528,6 +641,11 @@ export function SiteHero({
               </Link>
             ) : null}
           </div>
+          <InstallCommandBar
+            command={siteConfig.install_command}
+            hint={siteConfig.install_hint}
+            align="left"
+          />
           {metaText && (
             <p className="text-[13px] text-site-muted tabular-mono pt-1">
               {metaText}
@@ -616,6 +734,17 @@ export function SiteHero({
                 </a>
               </>
             )}
+            {secondaryCta && (
+              <a
+                href={secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn min-h-[48px] px-6 rounded-site-button border border-site-muted/60 hover:border-site-ink text-site-ink inline-flex items-center justify-center gap-1.5 text-[15px] font-bold w-full sm:w-auto"
+              >
+                <span>{secondaryCta.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.pricing_enabled ? (
               <Link
                 href={pricingHref}
@@ -632,6 +761,12 @@ export function SiteHero({
               </Link>
             ) : null}
           </div>
+
+          <InstallCommandBar
+            command={siteConfig.install_command}
+            hint={siteConfig.install_hint}
+            align="left"
+          />
         </div>
       </section>
     )
@@ -664,6 +799,17 @@ export function SiteHero({
                 <span>{primaryCta.label}</span>
               </a>
             )}
+            {secondaryCta && (
+              <a
+                href={secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn min-h-[44px] px-6 rounded-site-button border border-site-line hover:border-site-muted text-site-ink inline-flex items-center justify-center gap-1.5 text-[14px] font-medium w-full sm:w-auto"
+              >
+                <span>{secondaryCta.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.pricing_enabled ? (
               <Link
                 href={pricingHref}
@@ -680,6 +826,11 @@ export function SiteHero({
               </Link>
             ) : null}
           </div>
+          <InstallCommandBar
+            command={siteConfig.install_command}
+            hint={siteConfig.install_hint}
+            align="center"
+          />
           {metaText && (
             <p className="text-[12.5px] text-site-muted tabular-mono pt-1">
               {metaText}
@@ -719,6 +870,17 @@ export function SiteHero({
                 <span>{primaryCta.label}</span>
               </a>
             )}
+            {secondaryCta && (
+              <a
+                href={secondaryCta.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-btn min-h-[44px] px-5 rounded-site-button border border-site-line bg-site-bg hover:bg-site-surface text-site-ink inline-flex items-center justify-center gap-1.5 text-[14px] font-medium w-full sm:w-auto"
+              >
+                <span>{secondaryCta.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {product.pricing_enabled ? (
               <Link
                 href={pricingHref}
@@ -735,6 +897,11 @@ export function SiteHero({
               </Link>
             ) : null}
           </div>
+          <InstallCommandBar
+            command={siteConfig.install_command}
+            hint={siteConfig.install_hint}
+            align="center"
+          />
           {metaText && (
             <p className="text-[12.5px] text-site-muted tabular-mono pt-1">
               {metaText}
@@ -794,6 +961,17 @@ export function SiteHero({
               <span>{primaryCta.label}</span>
             </a>
           )}
+          {secondaryCta && (
+            <a
+              href={secondaryCta.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="press-btn min-h-[46px] px-6 rounded-site-button border border-site-line hover:bg-site-surface text-site-ink inline-flex items-center justify-center gap-1.5 text-[15px] font-medium w-full sm:w-auto"
+            >
+              <span>{secondaryCta.label}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
           {product.pricing_enabled ? (
             isCmd ? (
               <Link
@@ -825,6 +1003,12 @@ export function SiteHero({
             </Link>
           ) : null}
         </div>
+
+        <InstallCommandBar
+          command={siteConfig.install_command}
+          hint={siteConfig.install_hint}
+          align="center"
+        />
 
         {metaText && (
           <p className="text-[13px] text-site-muted tabular-mono pt-1">

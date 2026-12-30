@@ -21,6 +21,7 @@ import {
 } from "@/lib/product-site-server"
 import { MarkdownView } from "@/components/content/markdown-view"
 import { DocsSidebar } from "@/components/product-site/docs-sidebar"
+import { DocsToc } from "@/components/product-site/docs-toc"
 
 export const dynamic = "force-dynamic"
 
@@ -165,31 +166,8 @@ export default async function ProductSiteDocDetailPage({
             )}
           </article>
 
-          {/* 右侧页内大纲 TOC */}
-          {toc.length > 0 && (
-            <aside className="hidden lg:block lg:col-span-3">
-              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pl-4 border-l border-site-line space-y-3">
-                <div className="tabular-mono text-[11px] uppercase tracking-[0.08em] text-site-muted">
-                  本页目录
-                </div>
-                <ul className="space-y-2 text-[13px]">
-                  {toc.map((item) => (
-                    <li
-                      key={item.id}
-                      className={item.level === 3 ? "pl-3" : undefined}
-                    >
-                      <a
-                        href={`#${item.id}`}
-                        className="block leading-snug text-site-muted hover:text-site-ink transition-colors"
-                      >
-                        {item.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </aside>
-          )}
+          {/* 右侧页内大纲 TOC（带滚动联动高亮） */}
+          <DocsToc items={toc} />
         </div>
       </div>
     </main>

@@ -85,6 +85,34 @@ export interface ProductSiteFaq {
   answer: string
 }
 
+export type ProductSiteMediaKind = "image" | "video"
+
+export interface ProductSiteMediaItem {
+  kind: ProductSiteMediaKind
+  label: string
+  url: string
+  poster_url: string
+  caption: string
+}
+
+export interface ProductSiteStep {
+  title: string
+  description: string
+}
+
+export interface ProductSiteComparisonRow {
+  topic: string
+  baseline: string
+  product: string
+}
+
+export interface ProductSiteComparison {
+  title: string
+  baseline_label: string
+  product_label: string
+  rows: ProductSiteComparisonRow[]
+}
+
 export interface ProductSiteConfig {
   theme: string
   accent_color: string
@@ -93,11 +121,18 @@ export interface ProductSiteConfig {
   hero_title: string
   hero_subtitle: string
   hero_image_url: string
+  media_items: ProductSiteMediaItem[]
   stats: ProductSiteStat[]
   primary_cta_label: string
   primary_cta_url: string
+  secondary_cta_label: string
+  secondary_cta_url: string
+  install_command: string
+  install_hint: string
   cta_title: string
   features: ProductSiteFeature[]
+  workflow_steps: ProductSiteStep[]
+  comparison: ProductSiteComparison
   faqs: ProductSiteFaq[]
   feedback_url: string
   contact_email: string

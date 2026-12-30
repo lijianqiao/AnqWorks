@@ -5,7 +5,7 @@
 //! 2. 解析并 fail-fast 校验 `Config`（数据库连接串、GitHub OAuth、管理员白名单、JWT 密钥）；
 //! 3. 初始化 Supabase PostgreSQL 连接池（`max_connections = 5`）并自动运行 `migrations/` 建表脚本；
 //! 4. 初始化进程内只读缓存 `PublicCache` 与共享 `reqwest::Client`，装配 `AppState`；
-//! 5. 挂载公开只读 API、认证 API 与管理员写 API（上传路由放宽请求体上限至 6MB），
+//! 5. 挂载公开只读 API、认证 API 与管理员写 API（上传路由放宽请求体上限至 16MB，支持 ≤15MB 演示视频），
 //!    绑定 `0.0.0.0:{PORT}` 启动服务并支持优雅停机。
 
 mod auth;
@@ -35,8 +35,8 @@ use crate::{
     state::AppState,
 };
 
-/// 单次上传请求体上限（6MB，覆盖 5MB 图片与 multipart 头部开销）
-const UPLOAD_BODY_LIMIT_BYTES: usize = 6 * 1024 * 1024;
+/// 单次上传请求体上限（16MB，覆盖 15MB 演示视频与 multipart 头部开销）
+const UPLOAD_BODY_LIMIT_BYTES: usize = 16 * 1024 * 1024;
 
 #[tokio::main]
 async fn main() {

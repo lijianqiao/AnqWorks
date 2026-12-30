@@ -374,6 +374,22 @@ export function AdminWorkspace() {
             },
           }
         }
+        if (field.startsWith("media_items.")) {
+          const [, rawIdx, subKey] = field.split(".")
+          const idx = Number(rawIdx)
+          const nextMedia = prev.site_config.media_items.map((item, i) =>
+            i === idx && (subKey === "url" || subKey === "poster_url")
+              ? { ...item, [subKey]: res.url }
+              : item
+          )
+          return {
+            ...prev,
+            site_config: {
+              ...prev.site_config,
+              media_items: nextMedia,
+            },
+          }
+        }
         return {
           ...prev,
           site_config: {
@@ -382,9 +398,14 @@ export function AdminWorkspace() {
           },
         }
       })
-      notify("图片上传成功，记得点击保存独立官网配置")
+      const isVideo = res.content_type.startsWith("video/")
+      notify(
+        isVideo
+          ? `演示视频上传成功 (${(res.size_bytes / (1024 * 1024)).toFixed(2)} MB)，记得点击保存独立官网配置`
+          : "图片上传成功，记得点击保存独立官网配置"
+      )
     } catch (err) {
-      notify(err instanceof Error ? err.message : "上传图片失败")
+      notify(err instanceof Error ? err.message : "上传媒体文件失败")
     } finally {
       setBusy(false)
     }

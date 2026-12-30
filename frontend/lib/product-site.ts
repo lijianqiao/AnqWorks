@@ -12,8 +12,10 @@ import type {
   PricingPlan,
   ProductDetail,
   ProductDocSummary,
+  ProductSiteComparison,
   ProductSiteConfig,
   ProductSiteFeature,
+  ProductSiteMediaItem,
 } from "./types"
 
 export const DEFAULT_PRODUCT_ACCENT = "#cc785c"
@@ -21,6 +23,13 @@ export const MAIN_SITE_DOMAIN = "anqworks.cc"
 export const MAIN_SITE_ORIGIN = `https://${MAIN_SITE_DOMAIN}`
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+
+export const DEFAULT_PRODUCT_COMPARISON: ProductSiteComparison = {
+  title: "",
+  baseline_label: "",
+  product_label: "",
+  rows: [],
+}
 
 export const DEFAULT_PRODUCT_SITE_CONFIG: ProductSiteConfig = {
   theme: "",
@@ -30,11 +39,18 @@ export const DEFAULT_PRODUCT_SITE_CONFIG: ProductSiteConfig = {
   hero_title: "",
   hero_subtitle: "",
   hero_image_url: "",
+  media_items: [],
   stats: [],
   primary_cta_label: "",
   primary_cta_url: "",
+  secondary_cta_label: "",
+  secondary_cta_url: "",
+  install_command: "",
+  install_hint: "",
   cta_title: "",
   features: [],
+  workflow_steps: [],
+  comparison: { ...DEFAULT_PRODUCT_COMPARISON, rows: [] },
   faqs: [],
   feedback_url: "",
   contact_email: "",
@@ -53,6 +69,7 @@ export function normalizeProductSiteConfig(
   raw?: Partial<ProductSiteConfig> | null
 ): ProductSiteConfig {
   const accentRaw = raw?.accent_color?.trim() ?? ""
+  const rawCmp = raw?.comparison
   return {
     theme: raw?.theme?.trim() ?? "",
     accent_color: HEX_COLOR_RE.test(accentRaw) ? accentRaw : "",
@@ -61,6 +78,15 @@ export function normalizeProductSiteConfig(
     hero_title: raw?.hero_title?.trim() ?? "",
     hero_subtitle: raw?.hero_subtitle?.trim() ?? "",
     hero_image_url: raw?.hero_image_url?.trim() ?? "",
+    media_items: Array.isArray(raw?.media_items)
+      ? raw.media_items.slice(0, 8).map((item) => ({
+          kind: item?.kind === "video" ? "video" : "image",
+          label: item?.label?.trim() ?? "",
+          url: item?.url?.trim() ?? "",
+          poster_url: item?.poster_url?.trim() ?? "",
+          caption: item?.caption?.trim() ?? "",
+        }))
+      : [],
     stats: Array.isArray(raw?.stats)
       ? raw.stats.slice(0, 3).map((s) => ({
           value: s?.value ?? "",
@@ -69,6 +95,10 @@ export function normalizeProductSiteConfig(
       : [],
     primary_cta_label: raw?.primary_cta_label?.trim() ?? "",
     primary_cta_url: raw?.primary_cta_url?.trim() ?? "",
+    secondary_cta_label: raw?.secondary_cta_label?.trim() ?? "",
+    secondary_cta_url: raw?.secondary_cta_url?.trim() ?? "",
+    install_command: raw?.install_command?.trim() ?? "",
+    install_hint: raw?.install_hint?.trim() ?? "",
     cta_title: raw?.cta_title?.trim() ?? "",
     features: Array.isArray(raw?.features)
       ? raw.features.map((f) => ({
@@ -78,6 +108,24 @@ export function normalizeProductSiteConfig(
           image_url: f?.image_url ?? "",
         }))
       : [],
+    workflow_steps: Array.isArray(raw?.workflow_steps)
+      ? raw.workflow_steps.slice(0, 4).map((step) => ({
+          title: step?.title ?? "",
+          description: step?.description ?? "",
+        }))
+      : [],
+    comparison: {
+      title: rawCmp?.title?.trim() ?? "",
+      baseline_label: rawCmp?.baseline_label?.trim() ?? "",
+      product_label: rawCmp?.product_label?.trim() ?? "",
+      rows: Array.isArray(rawCmp?.rows)
+        ? rawCmp.rows.slice(0, 8).map((row) => ({
+            topic: row?.topic ?? "",
+            baseline: row?.baseline ?? "",
+            product: row?.product ?? "",
+          }))
+        : [],
+    },
     faqs: Array.isArray(raw?.faqs)
       ? raw.faqs.map((item) => ({
           question: item?.question ?? "",
@@ -87,6 +135,128 @@ export function normalizeProductSiteConfig(
     feedback_url: raw?.feedback_url?.trim() ?? "",
     contact_email: raw?.contact_email?.trim() ?? "",
     terms_md: raw?.terms_md ?? "",
+  }
+}
+
+/**
+ * 解析首页主视觉展示媒体列表：
+ * 优先使用 `siteConfig.media_items` 中已填 URL 的项；
+ * 若为空则无缝回退至单张 `hero_image_url || product.cover_url`，保证已有站点零变化。
+ */
+export function resolveVisualMediaItems(
+  product: Pick<ProductDetail, "cover_url">,
+  siteConfig: Pick<ProductSiteConfig, "hero_image_url" | "media_items">
+): ProductSiteMediaItem[] {
+  const configured = siteConfig.media_items.filter((item) =>
+    Boolean(item.url.trim())
+  )
+  if (configured.length > 0) {
+    return configured
+  }
+  const fallbackImg =
+    siteConfig.hero_image_url.trim() || product.cover_url.trim()
+  if (!fallbackImg) return []
+  return [
+    {
+      kind: "image",
+      label: "",
+      url: fallbackImg,
+      poster_url: "",
+      caption: "",
+    },
+  ]
+}
+
+/**
+ * 生成独立产品官网首页的结构化数据（JSON-LD）：
+ * - 始终包含 `SoftwareApplication`（自动填入名称、版本、平台、封面与价格/免费信息）；
+ * - 当配置了有效 FAQ 时，追加 `FAQPage` 提升搜索结果展示丰富度。
+ */
+export function buildProductSiteJsonLd(
+  product: ProductDetail,
+  siteConfig: ProductSiteConfig,
+  canonicalOrigin: string
+): Record<string, unknown> {
+  const media = resolveVisualMediaItems(product, siteConfig)
+  const previewImage =
+    media.find((m) => m.kind === "image")?.url ||
+    media.find((m) => m.poster_url)?.poster_url ||
+    siteConfig.logo_url ||
+    product.cover_url
+
+  const enabledPlans = product.pricing_enabled
+    ? (product.pricing_plans ?? []).filter((p) => p.is_enabled)
+    : []
+
+  const offers = (() => {
+    if (enabledPlans.length === 0) {
+      return {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "CNY",
+      }
+    }
+    const currency = enabledPlans[0]?.currency || "CNY"
+    const prices = enabledPlans.map((p) => Number((p.price_cents / 100).toFixed(2)))
+    if (prices.length === 1) {
+      return {
+        "@type": "Offer",
+        price: String(prices[0]),
+        priceCurrency: currency,
+      }
+    }
+    return {
+      "@type": "AggregateOffer",
+      lowPrice: String(Math.min(...prices)),
+      highPrice: String(Math.max(...prices)),
+      priceCurrency: currency,
+      offerCount: enabledPlans.length,
+    }
+  })()
+
+  const softwareNode: Record<string, unknown> = {
+    "@type": "SoftwareApplication",
+    name: product.name,
+    description: siteConfig.hero_subtitle || product.summary,
+    url: canonicalOrigin,
+    applicationCategory: "UtilitiesApplication",
+    ...(product.latest_version
+      ? { softwareVersion: product.latest_version }
+      : {}),
+    ...(product.platforms.length > 0
+      ? { operatingSystem: product.platforms.join(", ") }
+      : {}),
+    ...(previewImage ? { image: previewImage } : {}),
+    offers,
+    author: {
+      "@type": "Person",
+      name: "lijianqiao",
+      url: MAIN_SITE_ORIGIN,
+    },
+  }
+
+  const graph: Array<Record<string, unknown>> = [softwareNode]
+
+  const validFaqs = siteConfig.faqs
+    .filter((item) => item.question.trim() && item.answer.trim())
+    .slice(0, 10)
+  if (validFaqs.length > 0) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: validFaqs.map((item) => ({
+        "@type": "Question",
+        name: item.question.trim(),
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer.trim(),
+        },
+      })),
+    })
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": graph,
   }
 }
 

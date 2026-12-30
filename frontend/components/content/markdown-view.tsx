@@ -10,6 +10,7 @@ import { isValidElement, type ReactNode } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { slugifyHeading } from "@/lib/product-site"
+import { CodeBlockPre } from "@/components/content/code-block-pre"
 
 interface MarkdownViewProps {
   content: string
@@ -128,7 +129,9 @@ export function MarkdownView({ content, className }: MarkdownViewProps) {
             const isBlock = Boolean(codeClass)
             if (isBlock) {
               return (
-                <code className="tabular-mono text-[13px] leading-relaxed text-[#faf9f5]">
+                <code
+                  className={`${codeClass ?? ""} tabular-mono text-[13px] leading-relaxed text-[#faf9f5]`}
+                >
                   {children}
                 </code>
               )
@@ -139,11 +142,7 @@ export function MarkdownView({ content, className }: MarkdownViewProps) {
               </code>
             )
           },
-          pre: ({ children }) => (
-            <pre className="rounded-[12px] bg-[#181715] text-[#faf9f5] p-5 overflow-x-auto border border-[var(--site-line,#2e2c28)]">
-              {children}
-            </pre>
-          ),
+          pre: ({ children }) => <CodeBlockPre>{children}</CodeBlockPre>,
           blockquote: ({ children }) => (
             <blockquote className="border-l-2 border-[var(--site-accent,#cc785c)] pl-4 text-[var(--site-muted,#6c6a64)]">
               {children}
